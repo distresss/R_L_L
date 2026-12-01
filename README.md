@@ -33,7 +33,7 @@ Keep the game updated, repaired and backed up, from one small window.
 
 ## Getting started
 
-1. Download **`RL Launcher.exe`** from the [latest release](https://github.com/distresss/R_L_L/releases/latest).
+1. Download **`RL-Launcher.exe`** from the [latest release](https://github.com/distresss/R_L_L/releases/latest).
 2. Put it in its own folder, for example `D:\RLLauncher`. It stores its files next to itself.
 3. Start it. If something is missing, the **Setup** card opens. Press **Complete setup** and follow the steps to download Slipstream and Legendary, log in to Epic once (a browser window opens), and link your installed Rocket League.
 4. Add an account with the **+** button, choose it from the list and press **Play**.
@@ -49,10 +49,10 @@ Before running it, verify the SHA256 checksum against the one published with the
 To make sure the file is really the one published here, compare its SHA256 checksum with the `.sha256` file from the same release:
 
 ```cmd
-certutil -hashfile "RL Launcher.exe" SHA256
+certutil -hashfile "RL-Launcher.exe" SHA256
 ```
 
-Compare the resulting 64-character hash with the hash listed in `RL Launcher.exe.sha256`. They should match exactly.
+Compare the resulting 64-character hash with the hash listed in `RL-Launcher.exe.sha256`. They should match exactly.
 
 ## Updating
 
@@ -76,7 +76,7 @@ If your antivirus flags the launcher, verify its checksum and make sure you've d
 
 ## Files the launcher creates
 
-Everything lives next to `RL Launcher.exe`:
+Everything lives next to `RL-Launcher.exe`:
 
 | File | What it is |
 | --- | --- |

@@ -4,7 +4,7 @@
     .\release.ps1 -Version 1.1.0            # build only: bumps <Version>, publishes, writes the .sha256
     .\release.ps1 -Version 1.1.0 -Upload    # the same, then creates the GitHub release (needs the "gh" CLI, logged in)
 
-  Result: release\RL Launcher.exe and release\RL Launcher.exe.sha256
+  Result: release\RL-Launcher.exe and release\RL-Launcher.exe.sha256
   The release tag is v<Version>; the launcher compares it with the version inside the exe.
 #>
 param(
@@ -25,11 +25,13 @@ if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 dotnet publish $project -c Release -r win-x64 -o $out
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
-$exe = Join-Path $out 'RL Launcher.exe'
+$publishedExe = Join-Path $out 'RL Launcher.exe'
+$exe = Join-Path $out 'RL-Launcher.exe'
+Move-Item -LiteralPath $publishedExe -Destination $exe
 $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
 $shaFile = "$exe.sha256"
 # UTF-8 without a BOM, hash first: that is what the launcher reads.
-[IO.File]::WriteAllText($shaFile, "$hash  RL Launcher.exe`n", (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($shaFile, "$hash  RL-Launcher.exe`n", (New-Object Text.UTF8Encoding($false)))
 Write-Host "Built $exe"
 Write-Host "SHA-256 $hash"
 
