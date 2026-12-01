@@ -5,9 +5,12 @@
 **Launch Rocket League with any of your Epic accounts in one click.**
 Keep the game updated, repaired and backed up, from one small window.
 
-[**Download the latest version**](https://github.com/distresss/R_L_L/releases/latest) · Windows 10 / 11 · Free
+[**Download the latest version**](https://github.com) · Windows 10 / 11 · Free
+<br>
 
-</div>
+<a href="https://ko-fi.com/distresss">
+  <img src="https://raw.githubusercontent.com/distresss/distresss/main/kofi-button.png" alt="Support me on Ko-fi" width="223">
+</a>
 
 <!--
   Add a screenshot or two here once you have them:
