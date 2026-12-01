@@ -1,0 +1,21 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+release/
+
+# Visual Studio / IDE
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Test and coverage output
+[Tt]est[Rr]esult*/
+coverage/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+*.swp

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RL Launcher</AssemblyName>
+    <Version>1.0.2</Version>
+    <RootNamespace>RLLauncher</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>RocketLeague.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishTrimmed>false</PublishTrimmed>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+
+    <!--
+      WPF ships a handful of native (non .NET) DLLs: wpfgfx_cor3.dll,
+      PresentationNative_cor3.dll, D3DCompiler_47_cor3.dll, vcruntime140_cor3.dll,
+      PenImc_cor3.dll. PublishSingleFile normally leaves these sitting next to
+      the exe, because native DLLs can't be merged into the single file bundle
+      the way managed .NET assemblies can; the OS loader needs a real file path
+      to load them from.
+
+      IncludeAllContentForSelfExtract fixes the "just one file" goal a
+      different way: the exe self extracts these into a temp folder the moment
+      it runs, then loads them from there and cleans up after itself. The exe
+      itself is still the only file you need to move or share.
+    -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="RocketLeague.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Local HTTPS proxy for the name changer. 3.2.3 is the release that supports .NET 8. -->
+    <PackageReference Include="Titanium.Web.Proxy" Version="3.2.3" />
+  </ItemGroup>
+</Project>
