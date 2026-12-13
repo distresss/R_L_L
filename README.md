@@ -21,7 +21,10 @@ Keep the game updated, repaired and backed up, from one small window.
 
 **Guided setup:** Get everything configured through a single Setup card.
 
-**Custom files:** Keep your custom files across game updates and repairs.
+**Mod Manager:** A built-in mod manager with three tabs.
+General: Auto GG, hide demolition effects and manage custom game files that are kept across game updates and repairs.
+Colors: Customize flip reset shockwave colors and create custom primary and secondary garage color palettes. Generate gradients between the first and last colors in a palette with one click.
+Arena: Choose the arena displayed directly in the main menu as your lobby background, or select which arena to play your matches in.
 
 **Backup & restore:** Back up accounts, settings and custom files, optionally password-protected.
 

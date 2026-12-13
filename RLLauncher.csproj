@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>RL Launcher</AssemblyName>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <RootNamespace>RLLauncher</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>RocketLeague.ico</ApplicationIcon>
@@ -35,6 +35,11 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="RocketLeague.ico" />
+    <!-- The tiny Flash movie injected for Auto GG. A logical name is set so it can be found no matter
+         how the launcher is published. -->
+    <EmbeddedResource Include="GameMods\Resources\InstantSuite.abc">
+      <LogicalName>RLLauncher.GameMods.Resources.InstantSuite.abc</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <!-- Local HTTPS proxy for the name changer. 3.2.3 is the release that supports .NET 8. -->

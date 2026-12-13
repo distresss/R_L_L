@@ -170,6 +170,7 @@ namespace RLLauncher
             HideOverlayImmediate(BackupPanel);
             HideOverlayImmediate(BackupPasswordPanel);
             HideOverlayImmediate(CustomFilesPanel);
+            HideOverlayImmediate(GameModsPanel);
 
             if (_toolPanelOpen)
             {

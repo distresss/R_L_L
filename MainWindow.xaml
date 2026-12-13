@@ -321,7 +321,15 @@
                         <Border Background="{StaticResource SurfaceBrush}"
                                 BorderBrush="{StaticResource BorderBrush}"
                                 BorderThickness="1" CornerRadius="12" Padding="6">
-                            <StackPanel IsItemsHost="True"/>
+                            <ScrollViewer CanContentScroll="False"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          Focusable="False">
+                                <ScrollViewer.Resources>
+                                    <Style TargetType="ScrollBar" BasedOn="{StaticResource AccountScrollBarStyle}"/>
+                                </ScrollViewer.Resources>
+                                <StackPanel IsItemsHost="True"/>
+                            </ScrollViewer>
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>
@@ -339,9 +347,21 @@
                     <ControlTemplate TargetType="MenuItem">
                         <Border x:Name="ItemBorder" Background="Transparent" CornerRadius="8"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="False"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="ItemCheck" Text="✓" FontSize="12"
+                                           Visibility="Collapsed" VerticalAlignment="Center"
+                                           Foreground="{StaticResource PurpleSoftBrush}"/>
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="False"/>
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ItemCheck" Property="Visibility" Value="Visible"/>
+                            </Trigger>
                             <Trigger Property="IsHighlighted" Value="True">
                                 <Setter TargetName="ItemBorder" Property="Background" Value="#2B2040"/>
                             </Trigger>
@@ -384,6 +404,170 @@
             </Setter>
         </Style>
 
+        <Style x:Key="ExpanderHeaderButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Expander style for Game Mods panel -->
+        <Style x:Key="GameModsExpanderStyle" TargetType="Expander">
+            <Setter Property="Background" Value="{StaticResource WindowBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <Border x:Name="ExpanderBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10"
+                                SnapsToDevicePixels="True">
+                            <DockPanel>
+                                <ToggleButton x:Name="HeaderSite"
+                                              DockPanel.Dock="Top"
+                                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                              MinHeight="0"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              FontSize="{TemplateBinding FontSize}"
+                                              FontWeight="{TemplateBinding FontWeight}"
+                                              Cursor="Hand"
+                                              Focusable="False"
+                                              Style="{StaticResource ExpanderHeaderButtonStyle}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ContentPresenter Grid.Column="0"
+                                                          ContentSource="Header"
+                                                          VerticalAlignment="Center"/>
+                                        <Path x:Name="Arrow" Grid.Column="1"
+                                              Width="12" Height="7" Stretch="Fill"
+                                              VerticalAlignment="Center" Margin="12,0,0,0"
+                                              Fill="{StaticResource MutedBrush}"
+                                              Data="M 0,0 L 6,7 L 12,0 Z"
+                                              RenderTransformOrigin="0.5,0.5">
+                                            <Path.RenderTransform>
+                                                <RotateTransform Angle="0"/>
+                                            </Path.RenderTransform>
+                                        </Path>
+                                    </Grid>
+                                </ToggleButton>
+                                <ContentPresenter x:Name="ExpandSite"
+                                                  DockPanel.Dock="Bottom"
+                                                  Visibility="Collapsed"
+                                                  Margin="14,10,14,12"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger SourceName="HeaderSite" Property="IsChecked" Value="True">
+                                <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Arrow" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <RotateTransform Angle="180"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger SourceName="HeaderSite" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ExpanderBorder" Property="BorderBrush" Value="{StaticResource BorderHoverBrush}"/>
+                                <Setter TargetName="ExpanderBorder" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Mod manager: row card, segmented tab, palette square -->
+        <Style x:Key="ModRowCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource WindowBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="12,9"/>
+        </Style>
+
+        <Style x:Key="ModTabStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="TabBorder" Height="{TemplateBinding Height}" CornerRadius="7"
+                                Background="Transparent" BorderBrush="Transparent" BorderThickness="0">
+                            <TextBlock x:Name="TabLabel" Text="{TemplateBinding Content}" Margin="12,0"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       FontWeight="{TemplateBinding FontWeight}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                                <Setter TargetName="TabLabel" Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{StaticResource SurfacePressedBrush}"/>
+                                <Setter TargetName="TabLabel" Property="Foreground" Value="{StaticResource PurpleSoftBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PaletteSquareStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Square" Margin="2" CornerRadius="6"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{StaticResource BorderHoverBrush}" BorderThickness="1">
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Square" Property="BorderBrush" Value="{StaticResource PurpleSoftBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <local:PinnedFillConverter x:Key="PinnedFillConverter"/>
         <local:PinnedStrokeConverter x:Key="PinnedStrokeConverter"/>
         <local:PinnedTipConverter x:Key="PinnedTipConverter"/>
@@ -399,7 +583,7 @@
         </ContextMenu>
     </Window.Resources>
 
-    <Grid Margin="24,20,24,22">
+    <Grid x:Name="MainContentRoot" Margin="24,20,24,22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -679,7 +863,7 @@
                     <ContextMenu Style="{StaticResource DarkContextMenuStyle}" Closed="MoreMenu_Closed">
                         <MenuItem Header="Update Rocket League" Click="UpdateButton_Click"
                                   Style="{StaticResource DarkMenuItemStyle}"/>
-                        <MenuItem Header="Apply custom files" Click="CustomFilesButton_Click"
+                        <MenuItem Header="Mod manager" Click="GameModsMenuItem_Click"
                                   Style="{StaticResource DarkMenuItemStyle}"/>
                         <MenuItem Header="Verify / repair game files" Click="RepairButton_Click"
                                   Style="{StaticResource DarkMenuItemStyle}"/>
@@ -1026,7 +1210,7 @@
             </Border>
         </Grid>
 
-        <Grid x:Name="CustomFilesPanel" Grid.Row="1" Grid.RowSpan="2"
+        <Grid x:Name="CustomFilesPanel" Grid.Row="0" Grid.RowSpan="3" Margin="-24,-20,-24,-22"
               Visibility="Collapsed" Opacity="0" Panel.ZIndex="100"
               Background="{StaticResource WindowBrush}">
             <Border Width="400" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -1064,6 +1248,365 @@
                         <Button Style="{StaticResource LaunchButtonStyle}" Width="110" Height="38"
                                 FontSize="13" Content="Apply now" Click="CustomFilesApplyButton_Click"/>
                     </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid x:Name="GameModsPanel" Grid.Row="0" Grid.RowSpan="3" Margin="-24,-20,-24,-22"
+              Visibility="Collapsed" Opacity="0" Panel.ZIndex="100"
+              Background="{StaticResource WindowBrush}"
+              PreviewMouseDown="GameModsPanel_PreviewMouseDown">
+            <Border x:Name="GameModsCard" Width="456" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    CornerRadius="14" Padding="22,16">
+                <StackPanel>
+
+                    <!-- Title, tabs, close -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Mod manager" FontSize="20" FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource TextBrush}"/>
+                        <Border Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                Background="{StaticResource WindowBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="9" Padding="2">
+                            <UniformGrid Rows="1">
+                                <RadioButton x:Name="GameModsTabGeneral" Content="General" Height="26" MinWidth="72" IsChecked="True"
+                                             GroupName="GameModsTabs" Style="{StaticResource ModTabStyle}"
+                                             Checked="GameModsTab_Checked"/>
+                                <RadioButton x:Name="GameModsTabColours" Content="Colors" Height="26" MinWidth="72"
+                                             GroupName="GameModsTabs" Style="{StaticResource ModTabStyle}"
+                                             Checked="GameModsTab_Checked"/>
+                                <RadioButton x:Name="GameModsTabArena" Content="Arena" Height="26" MinWidth="64"
+                                             GroupName="GameModsTabs" Style="{StaticResource ModTabStyle}"
+                                             Checked="GameModsTab_Checked"/>
+                            </UniformGrid>
+                        </Border>
+                        <Button Grid.Column="2" Width="30" Height="30" Margin="8,0,0,0"
+                                Style="{StaticResource RefreshButtonStyle}"
+                                ToolTip="Close" Click="GameModsCloseButton_Click">
+                            <Path Width="9" Height="9" Stretch="Fill" Stroke="{StaticResource MutedBrush}"
+                                  StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M 0,0 L 8,8 M 8,0 L 0,8"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Pages: stacked in one cell, so the card is the same size on every tab -->
+                    <Grid Height="216">
+
+                        <!-- General -->
+                        <StackPanel x:Name="GameModsPageGeneral">
+                            <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Auto GG" FontSize="13.5" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextBrush}"/>
+                                        <TextBlock Text="Says &quot;gg&quot; for you when an online match ends."
+                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="GameModsAutoGgToggle" Grid.Column="1"
+                                                  Style="{StaticResource SwitchStyle}"
+                                                  VerticalAlignment="Center" Margin="12,0,0,0"
+
+                                                  AutomationProperties.Name="Use Auto GG"/>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Hide demolition effects" FontSize="13.5" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextBrush}"/>
+                                        <TextBlock Text="Removes the BOOM! banner and demolition smoke."
+                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="GameModsHideDemoToggle" Grid.Column="1"
+                                                  Style="{StaticResource SwitchStyle}"
+                                                  VerticalAlignment="Center" Margin="12,0,0,0"
+
+                                                  AutomationProperties.Name="Hide demolition effects"/>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource ModRowCardStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Custom files" FontSize="13.5" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextBrush}"/>
+                                        <TextBlock x:Name="GameModsCustomFilesText" Text="Your own files in the game."
+                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                    <Button x:Name="GameModsCustomManageButton" Grid.Column="1"
+                                            Style="{StaticResource RefreshButtonStyle}"
+                                            BorderBrush="{StaticResource BorderBrush}"
+                                            Width="84" Height="32" Margin="12,0,0,0"
+                                            Click="GameModsManageCustomFilesButton_Click"
+                                            ToolTip="Choose where each file goes">
+                                        <TextBlock Text="Manage" FontSize="12.5"
+                                                   Foreground="{StaticResource PurpleSoftBrush}"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Colors -->
+                        <StackPanel x:Name="GameModsPageColours" Visibility="Collapsed">
+
+                            <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Flip reset color" FontSize="13.5" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextBrush}"/>
+                                        <TextBlock Text="Color of the shockwave effect."
+                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="GameModsFlipColorPickButton" Width="32" Height="32" Margin="12,0,6,0"
+                                                Style="{StaticResource RefreshButtonStyle}"
+                                                Background="Transparent"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="0"
+                                                ToolTip="Pick a color"
+                                                PreviewMouseLeftButtonDown="GameModsMenuButton_PreviewMouseLeftButtonDown"
+                                                Click="GameModsFlipColorPickButton_Click">
+                                            <Border x:Name="GameModsFlipColorSwatch" Width="22" Height="22" CornerRadius="5"
+                                                    Background="{StaticResource WindowBrush}"
+                                                    BorderBrush="{StaticResource PurpleSoftBrush}" BorderThickness="1"/>
+                                        </Button>
+                                        <Border Width="88" Height="32" Margin="0,0,10,0"
+                                                Background="{StaticResource SurfaceBrush}"
+                                                BorderBrush="{StaticResource BorderHoverBrush}" BorderThickness="1"
+                                                CornerRadius="9">
+                                            <TextBox x:Name="GameModsFlipColorBox" MaxLength="7"
+                                                     VerticalContentAlignment="Center"
+                                                     Background="Transparent" BorderThickness="0"
+                                                     Foreground="{StaticResource TextBrush}"
+                                                     CaretBrush="{StaticResource PurpleSoftBrush}"
+                                                     FontSize="12.5" Padding="9,0"
+
+                                                     TextChanged="GameModsFlipColorBox_TextChanged"
+                                                     LostFocus="GameModsFlipColorBox_LostFocus"/>
+                                        </Border>
+                                        <ToggleButton x:Name="GameModsFlipToggle"
+                                                      Style="{StaticResource SwitchStyle}"
+                                                      VerticalAlignment="Center"
+
+                                                      AutomationProperties.Name="Change the flip reset color"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource ModRowCardStyle}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Color palettes" FontSize="13.5" FontWeight="Medium"
+                                                       Foreground="{StaticResource TextBrush}"/>
+                                            <TextBlock Text="Manage garage colors."
+                                                       FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}"
+                                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                                CornerRadius="9" Padding="2" VerticalAlignment="Center">
+                                            <UniformGrid Rows="1">
+                                                <RadioButton x:Name="GameModsCarTabPrimary" Content="Primary" Height="24" IsChecked="True"
+                                                             GroupName="GameModsCarTabs" Style="{StaticResource ModTabStyle}"
+                                                             Checked="GameModsCarTab_Checked"/>
+                                                <RadioButton x:Name="GameModsCarTabSecondary" Content="Secondary" Height="24"
+                                                             GroupName="GameModsCarTabs" Style="{StaticResource ModTabStyle}"
+                                                             Checked="GameModsCarTab_Checked"/>
+                                            </UniformGrid>
+                                        </Border>
+                                    </Grid>
+
+                                    <Grid Margin="0,8,0,0" MinHeight="78">
+                                        <Button x:Name="GameModsCarAddButton"
+                                                Style="{StaticResource RefreshButtonStyle}"
+                                                Width="NaN" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                                Background="{StaticResource SurfaceBrush}"
+                                                BorderBrush="{StaticResource BorderHoverBrush}"
+                                                Click="GameModsCarAddButton_Click"
+                                               >
+                                            <TextBlock Text="+  Add color palette" FontSize="12.5"
+                                                       Foreground="{StaticResource PurpleSoftBrush}"/>
+                                        </Button>
+
+                                        <StackPanel x:Name="GameModsCarEditor" Visibility="Collapsed">
+                                            <UniformGrid x:Name="GameModsRowSquares" Rows="1" Columns="10" Height="34"/>
+                                            <Grid Margin="0,6,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <ToggleButton x:Name="GameModsCarBlendToggle"
+                                                              Style="{StaticResource SwitchStyle}"
+                                                              VerticalAlignment="Center"
+                                                              Click="GameModsCarBlendToggle_Click"
+
+                                                              AutomationProperties.Name="Gradient"/>
+                                                <TextBlock Grid.Column="1" Text="Gradient" FontSize="12"
+                                                           Margin="8,0,0,0" VerticalAlignment="Center"
+
+                                                           Foreground="{StaticResource MutedBrush}"/>
+                                                <Button x:Name="GameModsCarRemoveButton" Grid.Column="2"
+                                                        Style="{StaticResource RefreshButtonStyle}"
+                                                        BorderBrush="{StaticResource BorderBrush}"
+                                                        Width="82" Height="32"
+                                                        Click="GameModsCarRemoveButton_Click"
+                                                        ToolTip="Remove custom palette row">
+                                                    <TextBlock Text="Remove" FontSize="12"
+                                                               Foreground="{StaticResource PurpleSoftBrush}"/>
+                                                </Button>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+
+                        <!-- Arena -->
+                        <StackPanel x:Name="GameModsPageArena" Visibility="Collapsed">
+
+                            <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Lobby background" FontSize="13.5" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextBrush}"/>
+                                        <TextBlock Text="Choose the background shown in the main menu."
+                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                <Button x:Name="GameModsLobbyButton" Grid.Column="1"
+                                        Style="{StaticResource RefreshButtonStyle}"
+                                        Width="190" Height="32" Margin="12,0,0,0" VerticalAlignment="Center"
+                                        Background="{StaticResource SurfaceBrush}"
+                                        BorderBrush="{StaticResource BorderHoverBrush}"
+                                        PreviewMouseLeftButtonDown="GameModsMenuButton_PreviewMouseLeftButtonDown"
+                                        Click="GameModsLobbyButton_Click"
+                                        ToolTip="Choose a lobby background">
+                                    <Grid Margin="12,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="GameModsLobbyButtonText" Text="Game default"
+                                                   FontSize="12.5" VerticalAlignment="Center"
+                                                   HorizontalAlignment="Left"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <Path Grid.Column="1" Width="10" Height="6" Stretch="Fill"
+                                              VerticalAlignment="Center" Margin="8,0,0,0"
+                                              Fill="{StaticResource MutedBrush}"
+                                              Data="M 0,0 L 5,6 L 10,0 Z"/>
+                                    </Grid>
+                                </Button>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource ModRowCardStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Match map" FontSize="13.5" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextBrush}"/>
+                                        <TextBlock Text="Choose the arena you want to play matches in."
+                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="Replaces the arena in every game mode. A few arenas with unusual layouts keep their original look."
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                <Button x:Name="GameModsMatchMapButton" Grid.Column="1"
+                                        Style="{StaticResource RefreshButtonStyle}"
+                                        Width="190" Height="32" Margin="12,0,0,0" VerticalAlignment="Center"
+                                        Background="{StaticResource SurfaceBrush}"
+                                        BorderBrush="{StaticResource BorderHoverBrush}"
+                                        PreviewMouseLeftButtonDown="GameModsMenuButton_PreviewMouseLeftButtonDown"
+                                        Click="GameModsMatchMapButton_Click"
+                                        ToolTip="Choose the arena for your matches">
+                                    <Grid Margin="12,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="GameModsMatchMapButtonText" Text="Game default"
+                                                   FontSize="12.5" VerticalAlignment="Center"
+                                                   HorizontalAlignment="Left"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <Path Grid.Column="1" Width="10" Height="6" Stretch="Fill"
+                                              VerticalAlignment="Center" Margin="8,0,0,0"
+                                              Fill="{StaticResource MutedBrush}"
+                                              Data="M 0,0 L 5,6 L 10,0 Z"/>
+                                    </Grid>
+                                </Button>
+                                </Grid>
+                            </Border>
+
+                        </StackPanel>
+
+                    </Grid>
+
+                    <!-- Status and actions -->
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="GameModsStatusText" FontSize="11.5" TextWrapping="Wrap"
+                                   LineHeight="15" MaxHeight="32" TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" Margin="2,0,12,0"
+                                   Foreground="{StaticResource MutedBrush}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button x:Name="GameModsRestoreButton" Style="{StaticResource RefreshButtonStyle}"
+                                    BorderBrush="{StaticResource BorderBrush}" Width="124" Height="38" Margin="0,0,8,0"
+                                    Click="GameModsRestoreButton_Click"
+                                    ToolTip="Put the original game files back">
+                                <TextBlock Text="Restore original" FontSize="13" Foreground="{StaticResource PurpleSoftBrush}"/>
+                            </Button>
+                            <Button x:Name="GameModsApplyButton" Style="{StaticResource LaunchButtonStyle}"
+                                    Width="90" Height="38" FontSize="13" Content="Apply"
+                                    Click="GameModsApplyButton_Click" ToolTip="Apply the selected mods"/>
+                        </StackPanel>
+                    </Grid>
+
                 </StackPanel>
             </Border>
         </Grid>

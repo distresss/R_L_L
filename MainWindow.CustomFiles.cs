@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -141,11 +141,11 @@ namespace RLLauncher
         }
 
         // ---- The "Custom files" card ----------------------------------------------------------------------
-        private void OpenCustomFilesPanel()
+        private void OpenCustomFilesPanel(bool expandWindow = true)
         {
             Directory.CreateDirectory(CustomFilesFolder);
             RebuildCustomFilesList();
-            OpenToolPanel(CustomFilesPanel);
+            OpenToolPanel(CustomFilesPanel, expandWindow ? null : 0);
         }
 
         private void RebuildCustomFilesList()
@@ -283,7 +283,18 @@ namespace RLLauncher
 
         private void CustomFilesCloseButton_Click(object sender, RoutedEventArgs e)
         {
+            var backToModManager = _customFilesFromModManager;
+            _customFilesFromModManager = false;
+
             CloseToolPanel(CustomFilesPanel);
+
+            if (backToModManager)
+            {
+                // Keep the in-memory selections intact. LoadGameModsPanel reads the last-applied
+                // settings from disk and would overwrite any edits that haven't been applied yet.
+                OpenToolPanel(GameModsPanel, GameModsPanelExtraHeight);
+                RefreshGameModsStatus();
+            }
         }
 
         private void CustomFilesOpenFolderButton_Click(object sender, RoutedEventArgs e)

@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace RLLauncher
 {
@@ -41,7 +42,9 @@ namespace RLLauncher
         // ---- Taller cards (Setup, Backup) ---------------------------------------------------------
         // These cards need more room than the normal window offers, so the window grows while
         // one is open and goes back afterwards.
-        private void OpenToolPanel(Grid panel)
+        private double? _toolPanelRestoreTop;
+
+        private void OpenToolPanel(Grid panel, double? extraHeight = null)
         {
             CancelRename();
             CloseAccountPanelImmediate();
@@ -50,7 +53,24 @@ namespace RLLauncher
 
             _toolPanelOpen = true;
             BeginAnimation(HeightProperty, null);
-            Height = CollapsedWindowHeight + ToolPanelExtraHeight;
+
+            var targetHeight = CollapsedWindowHeight + (extraHeight ?? ToolPanelExtraHeight);
+
+            // A tall card can push the window past the bottom of the screen. Lift it instead so the
+            // whole card stays reachable, and remember where to put it back on close.
+            var workArea = SystemParameters.WorkArea;
+            if (Top + targetHeight > workArea.Bottom)
+            {
+                _toolPanelRestoreTop ??= Top;
+                Top = Math.Max(workArea.Top, workArea.Bottom - targetHeight);
+            }
+
+            var currentHeight = ActualHeight > 0 ? ActualHeight : CollapsedWindowHeight;
+            BeginAnimation(HeightProperty, new DoubleAnimation(currentHeight, targetHeight,
+                TimeSpan.FromMilliseconds(190))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
 
             ShowOverlay(panel);
         }
@@ -62,8 +82,23 @@ namespace RLLauncher
             {
                 if (!_toolPanelOpen && !_accountPanelOpen)
                 {
-                    BeginAnimation(HeightProperty, null);
-                    Height = CollapsedWindowHeight;
+                    var currentHeight = ActualHeight;
+                    var animation = new DoubleAnimation(currentHeight, CollapsedWindowHeight,
+                        TimeSpan.FromMilliseconds(170))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                    };
+                    animation.Completed += (_, _) =>
+                    {
+                        BeginAnimation(HeightProperty, null);
+                        Height = CollapsedWindowHeight;
+                        if (_toolPanelRestoreTop is double restoreTop)
+                        {
+                            Top = restoreTop;
+                            _toolPanelRestoreTop = null;
+                        }
+                    };
+                    BeginAnimation(HeightProperty, animation);
                 }
             });
         }
