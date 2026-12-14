@@ -23,7 +23,8 @@ namespace RLLauncher.GameMods
         {
             "10f4abf4fdecddbee84a8076727932bbcf0b9b626baba04947c62fa67c14c95c",
             "5a636b32161918571b4a46111b995ad3d50fcd6a41c4c8ace89d97f307c1bdf1",
-            "936ffb471c126bcb678836d7a76136d0b6041a8eecd6376371b70d008f839382"
+            "936ffb471c126bcb678836d7a76136d0b6041a8eecd6376371b70d008f839382",
+            "5918e62740d77e9c00907aa8c33c4e545c73c4926a9aec5db50621f93539f40c"
         };
 
         private readonly GameModBackup _backup;
@@ -65,6 +66,26 @@ namespace RLLauncher.GameMods
                 var inspection = _backup.Inspect(PackagePath);
                 if (inspection.Error != null)
                     return new GameModResult(GameModOutcome.Failed, rel, inspection.Error);
+
+                // If a game update replaced a file R_L_L had already managed, adopt the new stock file as
+                // the saved original, but only when its hash is a recognised stock build. Anything else
+                // is refused and left untouched.
+                if (inspection.Entry != null && inspection.Status == GameModFileStatus.Modified)
+                {
+                    var currentHash = inspection.CurrentSha256;
+                    if (currentHash == null || !_knownStock.Contains(currentHash))
+                        return new GameModResult(GameModOutcome.Refused, rel,
+                            "This game version isn't recognised (the file's SHA-256 is " + (currentHash ?? "unknown") +
+                            "). Auto GG only patches game builds it knows, so nothing was changed.");
+
+                    var rebased = _backup.Rebaseline(PackagePath, currentHash);
+                    if (!rebased.Succeeded)
+                        return rebased;
+
+                    inspection = _backup.Inspect(PackagePath);
+                    if (inspection.Error != null)
+                        return new GameModResult(GameModOutcome.Failed, rel, inspection.Error);
+                }
 
                 // 1. The baseline: the stock bytes the patch is built from.
                 byte[] baseline;

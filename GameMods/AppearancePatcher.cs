@@ -58,7 +58,8 @@ namespace RLLauncher.GameMods
         {
             "ceda0affb4986cfa6600d35276f6663cbedfc4d18212474b45e3a335d0e44972",
             "6294bbe9ed83f7590e68dfde6a2b4ce7a3dd4268966ef89a0c4f69ac639bccb9",
-            "599bbd96ae751d7700484c287a94906b090ecd4c1e4c77493e5c9628cce34215"
+            "599bbd96ae751d7700484c287a94906b090ecd4c1e4c77493e5c9628cce34215",
+            "f5949889818c0fcb39b75e8774d5a26938c1e5f66f85e4aa6cb508f3263456bd"
         };
 
         private static readonly Regex ColorPattern = new("^[0-9A-Fa-f]{6}$", RegexOptions.CultureInvariant);
@@ -115,6 +116,26 @@ namespace RLLauncher.GameMods
                 var inspection = _backup.Inspect(PackagePath);
                 if (inspection.Error != null)
                     return new GameModResult(GameModOutcome.Failed, rel, inspection.Error);
+
+                // If a game update replaced a file R_L_L had already managed, adopt the new stock file as
+                // the saved original, but only when its hash is a recognised stock build. Anything else
+                // is refused and left untouched.
+                if (inspection.Entry != null && inspection.Status == GameModFileStatus.Modified)
+                {
+                    var currentHash = inspection.CurrentSha256;
+                    if (currentHash == null || !_knownStock.Contains(currentHash))
+                        return new GameModResult(GameModOutcome.Refused, rel,
+                            "This game version isn't recognised (the file's SHA-256 is " + (currentHash ?? "unknown") +
+                            "). Appearance changes only touch game builds R_L_L knows, so nothing was changed.");
+
+                    var rebased = _backup.Rebaseline(PackagePath, currentHash);
+                    if (!rebased.Succeeded)
+                        return rebased;
+
+                    inspection = _backup.Inspect(PackagePath);
+                    if (inspection.Error != null)
+                        return new GameModResult(GameModOutcome.Failed, rel, inspection.Error);
+                }
 
                 // 1. The stock bytes the patch is built from.
                 byte[] baseline;

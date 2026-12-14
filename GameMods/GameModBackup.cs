@@ -123,8 +123,8 @@ namespace RLLauncher.GameMods
 
         // For when the game file is a new official file (after a game update or repair) and you want
         // it to become the saved original. Refused if the file is the one R_L_L modified. The caller
-        // must only use this after a successful, verified update or the user's explicit confirmation.
-        // The previous backup stays on disk.
+        // must only use this for a file whose hash proves it is a stock build R_L_L recognises, or
+        // after the user's explicit confirmation. The previous backup stays on disk.
         public GameModResult Rebaseline(string relativePath, string? expectedOriginalSha256 = null) =>
             RunTarget(relativePath, (manifest, rel, full) =>
                 RebaselineCore(manifest, rel, full, expectedOriginalSha256));

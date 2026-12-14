@@ -87,6 +87,26 @@ namespace RLLauncher.GameMods
                 if (inspection.Error != null)
                     return new GameModResult(GameModOutcome.Failed, rel, inspection.Error);
 
+                // If a game update replaced a file R_L_L had already managed, adopt the new stock file as
+                // the saved original, but only when its hash is a recognised stock build. Anything else
+                // is refused and left untouched.
+                if (inspection.Entry != null && inspection.Status == GameModFileStatus.Modified)
+                {
+                    var currentHash = inspection.CurrentSha256;
+                    if (currentHash == null || !_knownStock.Contains(currentHash))
+                        return new GameModResult(GameModOutcome.Refused, rel,
+                            "This game version isn't recognised (the file's SHA-256 is " + (currentHash ?? "unknown") +
+                            "). The lobby background only patches game builds R_L_L knows, so nothing was changed.");
+
+                    var rebased = _backup.Rebaseline(PackagePath, currentHash);
+                    if (!rebased.Succeeded)
+                        return rebased;
+
+                    inspection = _backup.Inspect(PackagePath);
+                    if (inspection.Error != null)
+                        return new GameModResult(GameModOutcome.Failed, rel, inspection.Error);
+                }
+
                 // 1. The stock bytes the patch is built from.
                 byte[] baseline;
                 if (inspection.Entry == null)
