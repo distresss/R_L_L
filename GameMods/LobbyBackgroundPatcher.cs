@@ -67,9 +67,26 @@ namespace RLLauncher.GameMods
 
         public GameModInspection Inspect() => _backup.Inspect(PackagePath);
 
-        public bool IsKnownStock(string sha256) => _knownStock.Contains(sha256);
+        public bool IsKnownStock(string sha256) => IsStock(sha256);
 
-        public GameModResult Restore() => _backup.Restore(PackagePath);
+        // The built-in list is the first choice. The official Epic/Legendary manifest is the second, so
+        // a game update that changes the stock file still works without a launcher update.
+        private bool IsStock(string? sha256) =>
+            sha256 != null &&
+            (_knownStock.Contains(sha256) || OfficialStock.Matches(_installRoot, PackagePath, sha256));
+
+        public GameModResult Restore()
+        {
+            var inspection = _backup.Inspect(PackagePath);
+            if (inspection.Error == null &&
+                inspection.Entry != null &&
+                inspection.Status == GameModFileStatus.Modified &&
+                inspection.CurrentSha256 != null &&
+                IsStock(inspection.CurrentSha256))
+                return _backup.Rebaseline(PackagePath, inspection.CurrentSha256);
+
+            return _backup.Restore(PackagePath);
+        }
 
         public GameModResult Apply(string backgroundId)
         {
@@ -93,7 +110,7 @@ namespace RLLauncher.GameMods
                 if (inspection.Entry != null && inspection.Status == GameModFileStatus.Modified)
                 {
                     var currentHash = inspection.CurrentSha256;
-                    if (currentHash == null || !_knownStock.Contains(currentHash))
+                    if (currentHash == null || !IsStock(currentHash))
                         return new GameModResult(GameModOutcome.Refused, rel,
                             "This game version isn't recognised (the file's SHA-256 is " + (currentHash ?? "unknown") +
                             "). The lobby background only patches game builds R_L_L knows, so nothing was changed.");
@@ -116,14 +133,14 @@ namespace RLLauncher.GameMods
 
                     baseline = File.ReadAllBytes(full);
                     var hash = Sha256(baseline);
-                    if (!_knownStock.Contains(hash))
+                    if (!IsStock(hash))
                         return new GameModResult(GameModOutcome.Refused, rel,
                             "This game version isn't recognised (the file's SHA-256 is " + hash + "). The lobby " +
                             "background only patches game builds R_L_L knows, so nothing was changed.");
                 }
                 else
                 {
-                    if (!_knownStock.Contains(inspection.Entry.OriginalSha256))
+                    if (!IsStock(inspection.Entry.OriginalSha256))
                         return new GameModResult(GameModOutcome.Refused, rel,
                             "The saved original isn't a recognised game build, so nothing was changed.");
 

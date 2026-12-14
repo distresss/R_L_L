@@ -50,6 +50,18 @@ namespace RLLauncher.GameMods
 
         public static string RelativePath(string fileName) => "TAGame/CookedPCConsole/" + fileName;
 
+        // A stock arena hash either comes from the built-in table or from an official Epic/Legendary
+        // manifest, so a game update doesn't need a new launcher build just to refresh the hashes.
+        private bool IsStock(string fileName, string? sha256)
+        {
+            if (sha256 == null)
+                return false;
+            var known = MatchMaps.StockHash(fileName);
+            if (known != null && GameModFileOps.HashEquals(sha256, known))
+                return true;
+            return OfficialStock.Matches(_installRoot, RelativePath(fileName), sha256);
+        }
+
         public bool KeysAvailable => _keys != null;
 
         public bool HasSavedOriginals => _backup.ManagedEntries(Feature).Count > 0;
@@ -118,7 +130,8 @@ namespace RLLauncher.GameMods
                 var installed = _backup.ManagedEntries(Feature);
                 var sameDonor = installed.Count > 0 &&
                                 string.Equals(RecordedDonor, donor, StringComparison.OrdinalIgnoreCase) &&
-                                installed.All(entry => entry.State == GameModFileState.Applied);
+                                installed.All(entry =>
+                                    _backup.Inspect(entry.RelativePath).Status == GameModFileStatus.Applied);
                 if (sameDonor)
                 {
                     return new MatchMapApplyResult
@@ -141,16 +154,11 @@ namespace RLLauncher.GameMods
                 progress?.Invoke(new MatchMapProgress(0, 1, "Checking " + MatchMaps.Label(donor) + "..."));
 
                 var donorHash = GameModFileOps.Sha256Hex(donorPath);
-                var knownDonorHash = MatchMaps.StockHash(donor);
-                if (knownDonorHash == null || !GameModFileOps.HashEquals(donorHash, knownDonorHash))
+                if (!IsStock(donor, donorHash))
                     return Failed(
                         "This game version isn't recognised, so the match map wasn't changed. " +
-                        "It only works with the game build R_L_L knows about.\n\n(" + donor + " SHA-256: " +
+                        "It only works with a stock game build.\n\n(" + donor + " SHA-256: " +
                         donorHash + ")");
-
-                if (!GameModFileOps.HashEquals(donorHash, MatchMaps.StockHash(donor)))
-                    return Failed("The chosen arena is the game's own file but doesn't match the saved " +
-                                  "hash. Nothing was changed.");
 
                 var donorBytes = File.ReadAllBytes(donorPath);
                 MatchMapDonor donorInfo;
@@ -213,9 +221,9 @@ namespace RLLauncher.GameMods
                         continue;
                     }
 
-                    // Only the exact stock file is replaced. A custom or half-updated arena is left alone.
+                    // Only an exact stock file is replaced. A custom or half-updated arena is left alone.
                     var hash = GameModFileOps.Sha256Hex(original);
-                    if (!GameModFileOps.HashEquals(hash, MatchMaps.StockHash(name)))
+                    if (!IsStock(name, hash))
                     {
                         skipped++;
                         _log?.Invoke("MatchMap: skipped " + name + ": not the stock file.");
@@ -379,6 +387,25 @@ namespace RLLauncher.GameMods
                 var inspection = _backup.Inspect(entry.RelativePath);
                 if (inspection.Status is GameModFileStatus.NotManaged or GameModFileStatus.Missing)
                     continue;
+
+                // A game update may have replaced an arena R_L_L had modified. When the new file is
+                // proven stock, adopt it as the saved original instead of refusing to restore.
+                if (inspection.Status == GameModFileStatus.Modified &&
+                    inspection.CurrentSha256 != null &&
+                    IsStock(Path.GetFileName(entry.RelativePath), inspection.CurrentSha256))
+                {
+                    var rebased = _backup.Rebaseline(entry.RelativePath, inspection.CurrentSha256);
+                    if (!rebased.Succeeded)
+                    {
+                        problems.Add(rebased);
+                        _log?.Invoke("MatchMap: rebaseline " + entry.RelativePath + " said: " + rebased.Message);
+                    }
+                    else
+                    {
+                        restored++;
+                    }
+                    continue;
+                }
 
                 var result = _backup.Restore(entry.RelativePath);
                 if (result.Outcome == GameModOutcome.Restored ||

@@ -472,7 +472,7 @@ namespace RLLauncher
                 if (inspection.Status is GameModFileStatus.Applied or GameModFileStatus.Original
                     or GameModFileStatus.Pending or GameModFileStatus.Modified)
                 {
-                    results.Add(backup.Restore(AutoGgPatcher.PackagePath));
+                    results.Add(RestoreGameFile(backup, installRoot, AutoGgPatcher.PackagePath));
                 }
             }
 
@@ -498,7 +498,7 @@ namespace RLLauncher
                 if (inspection.Status is GameModFileStatus.Applied or GameModFileStatus.Original
                     or GameModFileStatus.Pending or GameModFileStatus.Modified)
                 {
-                    results.Add(backup.Restore(AppearancePatcher.PackagePath));
+                    results.Add(RestoreGameFile(backup, installRoot, AppearancePatcher.PackagePath));
                 }
             }
 
@@ -513,7 +513,7 @@ namespace RLLauncher
                 if (inspection.Status is GameModFileStatus.Applied or GameModFileStatus.Original
                     or GameModFileStatus.Pending or GameModFileStatus.Modified)
                 {
-                    results.Add(backup.Restore(LobbyBackgroundPatcher.PackagePath));
+                    results.Add(RestoreGameFile(backup, installRoot, LobbyBackgroundPatcher.PackagePath));
                 }
             }
 
@@ -614,6 +614,21 @@ namespace RLLauncher
             }
         }
 
+        // Puts one managed file back. If a game update replaced it with a new official file, that stock
+        // file becomes the saved original instead of blocking the restore as an unknown change.
+        private static GameModResult RestoreGameFile(GameModBackup backup, string installRoot, string path)
+        {
+            var inspection = backup.Inspect(path);
+            if (inspection.Error == null &&
+                inspection.Entry != null &&
+                inspection.Status == GameModFileStatus.Modified &&
+                inspection.CurrentSha256 != null &&
+                OfficialStock.Matches(installRoot, path, inspection.CurrentSha256))
+                return backup.Rebaseline(path, inspection.CurrentSha256);
+
+            return backup.Restore(path);
+        }
+
         private static List<GameModResult> RestoreGameMods(string installRoot)
         {
             var backup = new GameModBackup(installRoot, GameModsDataDirectory);
@@ -631,7 +646,7 @@ namespace RLLauncher
                 if (inspection.Status is GameModFileStatus.NotManaged or GameModFileStatus.Missing)
                     continue;
 
-                results.Add(backup.Restore(path));
+                results.Add(RestoreGameFile(backup, installRoot, path));
             }
 
             var matchMap = new MatchMapPatcher(installRoot, GameModsDataDirectory, null);
