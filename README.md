@@ -21,7 +21,7 @@ Keep the game updated, repaired and backed up, from one small window.
 
 **Guided setup:** Get everything configured through a single Setup card.
 
-**Mod Manager:** A built-in mod manager with three tabs.
+**Mod Manager:** A built-in mod manager with three tabs, with no separate setup: the signed game package keys it needs are downloaded and verified automatically.
 General: Auto GG, hide demolition effects and manage custom game files that are kept across game updates and repairs.
 Colors: Customize flip reset shockwave colors and create custom primary and secondary garage color palettes. Generate gradients between the first and last colors in a palette with one click.
 Arena: Choose the arena displayed directly in the main menu as your lobby background, or select which arena to play your matches in.
@@ -89,6 +89,13 @@ Everything lives next to `RL-Launcher.exe`:
 | `legendary-config/` | Epic login for the updater. |
 | `custom-files/` | Files you want copied into the game after updates. |
 
+The Mod manager also keeps its data in your Windows profile:
+
+| Folder | What it is |
+| --- | --- |
+| `%LocalAppData%\RLLauncher\GameMods\` | Mod manager settings and the backups of the original game files. |
+| `%LocalAppData%\RocketSwapRS\Keys\` | The signed Rocket League package keys the Mod manager downloads. Shared with RocketSwap, so an existing RocketSwap install is used as-is. |
+
 Never share your account files or a backup file with other people.
 
 ## Credits
@@ -97,6 +104,7 @@ RL Launcher builds on the work of others and downloads some of it when you run S
 
 - [Slipstream](https://github.com/jun-eau/Slipstream), starts Rocket League for each account.
 - [Legendary](https://github.com/derrod/legendary), the command-line Epic Games client used for updates and repairs.
+- [RocketSwap](https://github.com/RocketSwapDev/RocketSwap), publishes the signed Rocket League game package keys the Mod manager downloads.
 - [Titanium.Web.Proxy](https://github.com/justcoders/Titanium-Web-Proxy), used by the optional name changer.
 - [BakkesMod](https://bakkesmod.com), supported if you use it.
 

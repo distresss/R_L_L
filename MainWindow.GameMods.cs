@@ -18,6 +18,8 @@ namespace RLLauncher
         private const int PaletteSquares = 10;
 
         private bool _gameModsBusy;
+        private bool _gameModsKeysBusy;
+        private string? _gameModsKeysNote;
         private string? _gameModsSettingsNote;
         private string? _gameModsLobbyId;
         private string? _gameModsMatchMapId;
@@ -48,9 +50,7 @@ namespace RLLauncher
 
         private static string GameModsDataDirectory => GameModBackup.DefaultDataDirectory;
 
-        private static string GameModsKeysFile => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RocketSwapRS", "Keys", "keys.txt");
+        private static string GameModsKeysFile => GameKeysService.KeysFile;
 
         // ---- Opening and closing --------------------------------------------------------------------
 
@@ -73,6 +73,7 @@ namespace RLLauncher
             LoadGameModsPanel();
             OpenToolPanel(GameModsPanel, GameModsPanelExtraHeight);
             RefreshGameModsStatus();
+            StartGameKeysRefresh();
         }
 
         private void GameModsCloseButton_Click(object sender, RoutedEventArgs e)
@@ -229,11 +230,16 @@ namespace RLLauncher
                       " (" + matchMapCount + " arena files replaced)")
             };
 
-            if (!File.Exists(GameModsKeysFile))
+            if (!string.IsNullOrEmpty(_gameModsKeysNote))
             {
-                lines.Add("Package keys missing. Open RocketSwap once.");
-                full.Add("Package keys aren't set up yet. Open RocketSwap once, or put keys.txt in " +
-                         Path.GetDirectoryName(GameModsKeysFile) + ".");
+                lines.Add(_gameModsKeysNote!);
+                full.Add(_gameModsKeysNote!);
+            }
+            else if (!GameKeysService.HaveKeys)
+            {
+                lines.Add("Package keys download automatically.");
+                full.Add("The signed game package keys are downloaded automatically the first time " +
+                         "they are needed.");
             }
 
             if (!string.IsNullOrEmpty(_gameModsSettingsNote))
@@ -250,6 +256,36 @@ namespace RLLauncher
         {
             GameModsStatusText.Text = text;
             GameModsStatusText.ToolTip = details ?? text;
+        }
+
+        // Checks the signed package keys in the background. Existing keys are used immediately; a
+        // fresh PC downloads them once, so the Mod manager works without RocketSwap being installed.
+        private void StartGameKeysRefresh()
+        {
+            if (_gameModsKeysBusy)
+                return;
+
+            _gameModsKeysBusy = true;
+            _gameModsKeysNote = GameKeysService.HaveKeys ? null : "Getting the package keys...";
+            RefreshGameModsStatus();
+
+            _ = Task.Run(async () =>
+            {
+                var result = await GameKeysService.EnsureAsync();
+                try
+                {
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        _gameModsKeysBusy = false;
+                        _gameModsKeysNote = result.Ok ? null : result.Message;
+                        RefreshGameModsStatus();
+                    });
+                }
+                catch
+                {
+                    // The window may be closing; the keys are already in place either way.
+                }
+            });
         }
 
         private static string Describe(GameModInspection inspection)
@@ -306,18 +342,9 @@ namespace RLLauncher
                 return;
             }
 
-            if ((settings.AutoGg || settings.HideDemoEffects || settings.FlipResetEnabled ||
-                 settings.PrimaryColorRowEnabled || settings.SecondaryColorRowEnabled ||
-                 settings.LobbyBackground != null || settings.MatchMap != null) &&
-                !File.Exists(GameModsKeysFile))
-            {
-                MessageBox.Show(this,
-                    "The package keys aren't set up yet, so game files can't be edited.\n\n" +
-                    "Open RocketSwap once (it creates the keys), or put keys.txt here:\n" +
-                    GameModsKeysFile,
-                    "Mod manager", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+            var needsKeys = settings.AutoGg || settings.HideDemoEffects || settings.FlipResetEnabled ||
+                            settings.PrimaryColorRowEnabled || settings.SecondaryColorRowEnabled ||
+                            settings.LobbyBackground != null || settings.MatchMap != null;
 
             // The match map rewrites dozens of arena files, so ask once before doing it.
             if (settings.MatchMap != null && MatchMapWouldChange(installRoot, settings.MatchMap))
@@ -330,6 +357,27 @@ namespace RLLauncher
                     "Match map", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes)
                     return;
+            }
+
+            // The signed package keys come from RocketSwap's data host. They are downloaded once and
+            // kept in RocketSwap's own folder, so an existing RocketSwap install is used as-is.
+            if (needsKeys)
+            {
+                SetGameModsBusy(true, "Getting the package keys...");
+                var keys = await Task.Run(() => GameKeysService.EnsureAsync());
+                if (!keys.Ok)
+                {
+                    SetGameModsBusy(false);
+                    _gameModsKeysNote = keys.Message;
+                    RefreshGameModsStatus();
+                    MessageBox.Show(this,
+                        keys.Message + "\n\nYou can also put keys.txt here:\n" + GameKeysService.KeysFolder,
+                        "Mod manager", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                SetGameModsBusy(false);
+                _gameModsKeysNote = null;
             }
 
             byte[]? module = null;
