@@ -13,9 +13,9 @@ namespace RLLauncher.GameMods
     }
 
     // Rocket League's package keys are not part of R_L_L. RocketSwap publishes them, signed, at
-    // data.rocketswap.dev and keeps them in %LocalAppData%\RocketSwapRS\Keys. This class fetches
-    // that signed copy, checks it with the public key compiled into RocketSwap, and stores it in
-    // the same folder, so the Mod manager works on a fresh PC without RocketSwap being installed.
+    // data.rocketswap.dev. This class fetches that signed copy, checks it with the public key
+    // compiled into RocketSwap, and keeps it with R_L_L's own Mod manager data. A keys.txt left by
+    // RocketSwap in its old folder is imported once, so an existing install keeps working.
     //
     // The keys file is only ever used when it is readable; a failed download never removes a copy
     // the user already has. Messages here never repeat key text.
@@ -41,9 +41,12 @@ namespace RLLauncher.GameMods
         private static readonly TimeSpan RemoteCheckInterval = TimeSpan.FromMinutes(30);
         private static DateTime _lastRemoteCheckUtc = DateTime.MinValue;
 
-        public static string KeysFolder => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RocketSwapRS", "Keys");
+        private static string LocalAppData =>
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        public static string KeysFolder => Path.Combine(LocalAppData, "RLLauncher", "GameMods", "Keys");
+
+        private static string LegacyKeysFolder => Path.Combine(LocalAppData, "RocketSwapRS", "Keys");
 
         public static string KeysFile => Path.Combine(KeysFolder, SignedFileName);
 
@@ -58,6 +61,7 @@ namespace RLLauncher.GameMods
             await Gate.WaitAsync().ConfigureAwait(false);
             try
             {
+                TryImportLegacyKeys();
                 var local = ReadLocal();
                 var remoteDue = forceRemoteCheck || !local.Usable ||
                                 DateTime.UtcNow - _lastRemoteCheckUtc >= RemoteCheckInterval;
@@ -134,6 +138,39 @@ namespace RLLauncher.GameMods
             finally
             {
                 Gate.Release();
+            }
+        }
+
+        // Copies the keys RocketSwap already downloaded, once. The old folder is left alone so
+        // RocketSwap keeps working, and R_L_L never writes there again.
+        private static void TryImportLegacyKeys()
+        {
+            try
+            {
+                var legacyKeysFile = Path.Combine(LegacyKeysFolder, SignedFileName);
+                var legacySignatureFile = Path.Combine(LegacyKeysFolder, SignatureFileName);
+
+                if (File.Exists(KeysFile))
+                {
+                    if (!File.Exists(SignatureFile) && File.Exists(legacySignatureFile))
+                    {
+                        Directory.CreateDirectory(KeysFolder);
+                        File.Copy(legacySignatureFile, SignatureFile, overwrite: false);
+                    }
+                    return;
+                }
+
+                if (!File.Exists(legacyKeysFile))
+                    return;
+
+                Directory.CreateDirectory(KeysFolder);
+                File.Copy(legacyKeysFile, KeysFile, overwrite: false);
+                if (File.Exists(legacySignatureFile))
+                    File.Copy(legacySignatureFile, SignatureFile, overwrite: false);
+            }
+            catch
+            {
+                // The keys can always be downloaded again.
             }
         }
 

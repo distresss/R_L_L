@@ -96,7 +96,7 @@ The Mod manager also keeps its data in your Windows profile:
 | Folder | What it is |
 | --- | --- |
 | `%LocalAppData%\RLLauncher\GameMods\` | Mod manager settings and the backups of the original game files. |
-| `%LocalAppData%\RocketSwapRS\Keys\` | The signed Rocket League package keys the Mod manager downloads. Shared with RocketSwap, so an existing RocketSwap install is used as-is. |
+| `%LocalAppData%\RLLauncher\GameMods\Keys\` | The signed Rocket League package keys the Mod manager downloads. A copy already downloaded by RocketSwap is imported once; RocketSwap's own folder is left alone. |
 
 Never share your account files or a backup file with other people.
 

@@ -426,7 +426,7 @@ namespace RLLauncher
             }
 
             // The signed package keys come from RocketSwap's data host. They are downloaded once and
-            // kept in RocketSwap's own folder, so an existing RocketSwap install is used as-is.
+            // kept with the Mod manager's data. A copy left by RocketSwap is imported once.
             if (needsKeys)
             {
                 SetGameModsBusy(true, "Getting the package keys...");
