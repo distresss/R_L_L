@@ -200,16 +200,27 @@ namespace RLLauncher
 
             // One short line for the card; the full detail is in the tooltip.
             var notes = new List<string>();
-            foreach (var (name, text) in new[]
+            var reapply = new List<string>();
+            foreach (var (name, inspection, path) in new[]
                      {
-                         ("Auto GG", Describe(autoGg, installRoot, AutoGgPatcher.PackagePath)),
-                         ("Appearance", Describe(appearance, installRoot, AppearancePatcher.PackagePath)),
-                         ("Lobby background", Describe(lobby, installRoot, LobbyBackgroundPatcher.PackagePath))
+                         ("Auto GG", autoGg, AutoGgPatcher.PackagePath),
+                         ("Appearance", appearance, AppearancePatcher.PackagePath),
+                         ("Lobby background", lobby, LobbyBackgroundPatcher.PackagePath)
                      })
             {
+                if (IsOfficialUpdate(inspection, installRoot, path))
+                {
+                    reapply.Add(name);
+                    continue;
+                }
+
+                var text = Describe(inspection, installRoot, path);
                 if (text != "installed" && !text.StartsWith("original file", StringComparison.Ordinal))
                     notes.Add(name + ": " + text);
             }
+
+            if (reapply.Count > 0)
+                notes.Insert(0, "Reapply: " + string.Join(", ", reapply));
 
             if (matchMapCount > 0 && matchMap.AppliedFileCount != matchMap.ManagedFileCount)
                 notes.Add("Match map: some arena files are missing or need recovery.");
@@ -288,14 +299,18 @@ namespace RLLauncher
             });
         }
 
+        private static bool IsOfficialUpdate(GameModInspection inspection, string installRoot,
+            string relativePath) =>
+            inspection.Status == GameModFileStatus.Modified &&
+            inspection.CurrentSha256 != null &&
+            OfficialStock.Matches(installRoot, relativePath, inspection.CurrentSha256);
+
         private static string Describe(GameModInspection inspection, string installRoot, string relativePath)
         {
             if (inspection.Error != null)
                 return "can't check (" + inspection.Error + ")";
 
-            if (inspection.Status == GameModFileStatus.Modified &&
-                inspection.CurrentSha256 != null &&
-                OfficialStock.Matches(installRoot, relativePath, inspection.CurrentSha256))
+            if (IsOfficialUpdate(inspection, installRoot, relativePath))
                 return "game updated, apply again";
 
             return inspection.Status switch
