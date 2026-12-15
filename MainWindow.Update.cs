@@ -1,11 +1,14 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using RLLauncher.GameMods;
 
 namespace RLLauncher
 {
@@ -217,7 +220,17 @@ namespace RLLauncher
             _updateCheckRunning = true;
             try
             {
-                var updateAvailable = await Task.Run(() => QueryUpdateAvailable());
+                var haveInstallRoot = TryFindInstallRoot(out var installRoot, out _);
+
+                var updateAvailable = await Task.Run(() =>
+                {
+                    // The Epic Games Launcher updates the game without telling Legendary. Bring
+                    // Legendary's record up to date first, so it doesn't report a false update.
+                    if (haveInstallRoot)
+                        SyncLegendaryWithEpic(installRoot);
+
+                    return QueryUpdateAvailable(haveInstallRoot ? installRoot : null);
+                });
                 if (updateAvailable == null)
                     return; // couldn't tell (offline, etc.): leave the button as it is
 
@@ -245,7 +258,7 @@ namespace RLLauncher
 
         // Runs "legendary list-installed --check-updates --csv" and reads the "Update available"
         // column of the Rocket League row. Returns null if the answer couldn't be determined.
-        private bool? QueryUpdateAvailable()
+        private bool? QueryUpdateAvailable(string? installRoot)
         {
             var startInfo = new ProcessStartInfo
             {
@@ -287,6 +300,7 @@ namespace RLLauncher
 
             var header = ParseCsvLine(lines[0]);
             var nameIndex = header.IndexOf("App name");
+            var availableIndex = header.IndexOf("Available version");
             var updateIndex = header.IndexOf("Update available");
             if (nameIndex < 0 || updateIndex < 0)
                 return null;
@@ -296,9 +310,24 @@ namespace RLLauncher
                 var fields = ParseCsvLine(line);
                 if (fields.Count <= Math.Max(nameIndex, updateIndex))
                     continue;
+                if (!string.Equals(fields[nameIndex], RocketLeagueAppName, StringComparison.OrdinalIgnoreCase))
+                    continue;
 
-                if (string.Equals(fields[nameIndex], RocketLeagueAppName, StringComparison.OrdinalIgnoreCase))
-                    return string.Equals(fields[updateIndex], "True", StringComparison.OrdinalIgnoreCase);
+                var updateAvailable = string.Equals(fields[updateIndex], "True",
+                    StringComparison.OrdinalIgnoreCase);
+
+                // Fallback if Legendary's record couldn't be refreshed: Epic's own record says the
+                // installed build is already the one Legendary calls available.
+                if (updateAvailable && installRoot != null &&
+                    availableIndex >= 0 && fields.Count > availableIndex)
+                {
+                    var epicVersion = GetEpicInstalledVersion(installRoot);
+                    if (epicVersion != null &&
+                        string.Equals(epicVersion, fields[availableIndex], StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+
+                return updateAvailable;
             }
 
             return null;
@@ -414,6 +443,10 @@ namespace RLLauncher
 
             await WaitForUpdateCheckAsync();
 
+            // Repair uses Legendary's installed manifest. Make sure it points at the build that is
+            // actually installed, especially after an update done through Epic.
+            SyncLegendaryWithEpic(installRoot);
+
             var exitCode = await RunLegendaryAsync($"-y repair {RocketLeagueAppName}");
             if (exitCode != 0)
             {
@@ -521,6 +554,10 @@ namespace RLLauncher
                     return;
                 }
             }
+
+            // The Epic Games Launcher may have updated the game without telling Legendary; refresh
+            // its record first so the update check and delta patching see the real installed build.
+            SyncLegendaryWithEpic(installRoot);
 
             // 4) The actual update (does nothing if you're already on the latest version)
             var updateExit = await RunLegendaryAsync($"-y update {RocketLeagueAppName}");
@@ -727,6 +764,313 @@ namespace RLLauncher
 
                 var root = JsonNode.Parse(File.ReadAllText(installedJson)) as JsonObject;
                 return root != null && root.ContainsKey(RocketLeagueAppName);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // What the Epic Games Launcher itself says is installed. Its .item files live in ProgramData
+        // and are the most reliable record after an update done through the Epic client.
+        private sealed record EpicInstallInfo(string Version, string ManifestPath,
+            IReadOnlyList<string> BaseUrls, long InstallSize, bool NeedsValidation, bool Incomplete);
+
+        private static EpicInstallInfo? FindEpicInstall(string installRoot)
+        {
+            try
+            {
+                var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+                if (string.IsNullOrWhiteSpace(programData))
+                    return null;
+
+                var folder = Path.Combine(programData, "Epic", "EpicGamesLauncher", "Data", "Manifests");
+                if (!Directory.Exists(folder))
+                    return null;
+
+                EpicInstallInfo? best = null;
+                var bestStamp = DateTime.MinValue;
+
+                foreach (var file in Directory.EnumerateFiles(folder, "*.item"))
+                {
+                    try
+                    {
+                        var info = ReadEpicInstallItem(file, installRoot);
+                        if (info == null || info.Incomplete)
+                            continue;
+
+                        var stamp = File.GetLastWriteTimeUtc(file);
+                        if (best == null || stamp > bestStamp)
+                        {
+                            best = info;
+                            bestStamp = stamp;
+                        }
+                    }
+                    catch
+                    {
+                        // A single unreadable .item must not stop the search.
+                    }
+                }
+
+                return best;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static EpicInstallInfo? ReadEpicInstallItem(string path, string installRoot)
+        {
+            var node = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
+            if (node == null)
+                return null;
+
+            if (!string.Equals(GetString(node, "AppName"), RocketLeagueAppName,
+                    StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            if (!SamePath(GetString(node, "InstallLocation"), installRoot))
+                return null;
+
+            var version = GetString(node, "AppVersionString");
+            if (string.IsNullOrWhiteSpace(version))
+                return null;
+
+            var manifestPath = GetString(node, "CompleteManifestPath");
+            if (string.IsNullOrWhiteSpace(manifestPath))
+            {
+                var location = GetString(node, "ManifestLocation");
+                var guid = GetString(node, "InstallationGuid");
+                if (!string.IsNullOrWhiteSpace(location) && !string.IsNullOrWhiteSpace(guid))
+                    manifestPath = Path.Combine(location, guid + ".manifest");
+                else if (!string.IsNullOrWhiteSpace(guid))
+                    manifestPath = Path.Combine(installRoot, ".egstore", guid + ".manifest");
+            }
+
+            if (string.IsNullOrWhiteSpace(manifestPath))
+                return null;
+
+            var baseUrls = new List<string>();
+            if (node["BaseURLs"] is JsonArray urls)
+            {
+                foreach (var value in urls)
+                {
+                    var url = value?.GetValue<string>();
+                    if (!string.IsNullOrWhiteSpace(url))
+                        baseUrls.Add(url);
+                }
+            }
+
+            return new EpicInstallInfo(version, manifestPath, baseUrls,
+                GetLong(node, "InstallSize"),
+                GetBool(node, "bNeedsValidation"),
+                GetBool(node, "bIsIncompleteInstall"));
+        }
+
+        // Keeps Legendary's own record in step with an install the Epic Games Launcher updated.
+        // Game files are never touched here; only legendary-config's installed.json and manifest
+        // copy are changed. Returns true when something was updated.
+        private bool SyncLegendaryWithEpic(string installRoot)
+        {
+            try
+            {
+                var installedJson = Path.Combine(LegendaryConfigDir, "installed.json");
+                if (!File.Exists(installedJson))
+                    return false;
+
+                var epic = FindEpicInstall(installRoot);
+                if (epic == null)
+                    return false;
+
+                var root = JsonNode.Parse(File.ReadAllText(installedJson)) as JsonObject;
+                if (root?[RocketLeagueAppName] is not JsonObject entry)
+                    return false;
+
+                var legendaryVersion = GetString(entry, "version");
+                var sameVersion = string.Equals(legendaryVersion, epic.Version,
+                    StringComparison.OrdinalIgnoreCase);
+                if (!sameVersion && !ShouldUseEpicVersion(epic.Version, legendaryVersion))
+                    return false; // Legendary is ahead: don't downgrade its record to an old Epic one
+
+                if (!File.Exists(epic.ManifestPath))
+                    return false;
+                if (!OfficialStock.TryReadBuildInfo(epic.ManifestPath, out var appName, out var buildVersion))
+                    return false;
+                if (!appName.StartsWith(RocketLeagueAppName, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(buildVersion, epic.Version, StringComparison.OrdinalIgnoreCase))
+                {
+                    AppLog.Write("LegendarySync: Epic's manifest does not match its recorded version; not syncing.");
+                    return false;
+                }
+
+                var manifestFolder = Path.Combine(LegendaryConfigDir, "manifests");
+                var manifestTarget = Path.Combine(manifestFolder,
+                    $"{RocketLeagueAppName}_Windows_{epic.Version}.manifest");
+
+                // Keep an existing copy when it already belongs to this build: Legendary re-saves
+                // manifests in its own compression, so comparing file sizes would copy needlessly.
+                var targetIsValid = false;
+                if (File.Exists(manifestTarget) &&
+                    OfficialStock.TryReadBuildInfo(manifestTarget, out var targetApp, out var targetBuild))
+                {
+                    targetIsValid =
+                        targetApp.StartsWith(RocketLeagueAppName, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(targetBuild, epic.Version, StringComparison.OrdinalIgnoreCase);
+                }
+
+                var copiedManifest = false;
+                if (!targetIsValid)
+                {
+                    Directory.CreateDirectory(manifestFolder);
+                    var tempManifest = manifestTarget + ".tmp";
+                    try
+                    {
+                        File.Copy(epic.ManifestPath, tempManifest, overwrite: true);
+                        File.Move(tempManifest, manifestTarget, overwrite: true);
+                        copiedManifest = true;
+                    }
+                    finally
+                    {
+                        if (File.Exists(tempManifest))
+                            File.Delete(tempManifest);
+                    }
+                }
+
+                if (sameVersion)
+                    return copiedManifest;
+
+                var backup = UniqueBackupPath(installedJson);
+                File.Copy(installedJson, backup, overwrite: false);
+
+                entry["version"] = epic.Version;
+                if (epic.BaseUrls.Count > 0)
+                {
+                    var urls = new JsonArray();
+                    foreach (var url in epic.BaseUrls)
+                        urls.Add(url);
+                    entry["base_urls"] = urls;
+                }
+
+                if (epic.InstallSize > 0)
+                    entry["install_size"] = epic.InstallSize;
+                if (!epic.NeedsValidation && !epic.Incomplete)
+                    entry["needs_verification"] = false;
+
+                var tempJson = installedJson + ".tmp";
+                try
+                {
+                    File.WriteAllText(tempJson, root.ToJsonString(),
+                        new System.Text.UTF8Encoding(false));
+                    File.Move(tempJson, installedJson, overwrite: true);
+                }
+                finally
+                {
+                    if (File.Exists(tempJson))
+                        File.Delete(tempJson);
+                }
+
+                AppLog.Write("LegendarySync: updated Legendary's Rocket League record from " +
+                             (string.IsNullOrWhiteSpace(legendaryVersion) ? "(none)" : legendaryVersion) +
+                             " to " + epic.Version + ".");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write("SyncLegendaryWithEpic", ex);
+                return false;
+            }
+        }
+
+        private static string? GetEpicInstalledVersion(string installRoot) =>
+            FindEpicInstall(installRoot)?.Version;
+
+        // "++Prime+Update61-CL-537086" -> 61; "++Prime+Update60.1-CL-533021" -> 60.1. Only used to
+        // decide whether Epic's record is newer than Legendary's, never to change a version string.
+        private static decimal? BuildNumber(string version)
+        {
+            var match = Regex.Match(version, @"Update\s*(\d+(?:\.\d+)?)", RegexOptions.IgnoreCase);
+            if (!match.Success)
+                return null;
+
+            return decimal.TryParse(match.Groups[1].Value, NumberStyles.Number,
+                CultureInfo.InvariantCulture, out var value)
+                ? value
+                : null;
+        }
+
+        private static bool ShouldUseEpicVersion(string epicVersion, string? legendaryVersion)
+        {
+            if (string.IsNullOrWhiteSpace(legendaryVersion))
+                return true;
+
+            var epicBuild = BuildNumber(epicVersion);
+            var legendaryBuild = BuildNumber(legendaryVersion);
+            if (epicBuild == null || legendaryBuild == null)
+                return false; // don't guess when the version format is unknown
+
+            return epicBuild >= legendaryBuild;
+        }
+
+        private static string UniqueBackupPath(string path)
+        {
+            var basePath = path + ".before-rll-sync-" +
+                           DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            var candidate = basePath;
+            var index = 2;
+            while (File.Exists(candidate))
+                candidate = basePath + "-" + index++;
+            return candidate;
+        }
+
+        private static bool SamePath(string? first, string? second)
+        {
+            if (string.IsNullOrWhiteSpace(first) || string.IsNullOrWhiteSpace(second))
+                return false;
+
+            try
+            {
+                var a = Path.GetFullPath(first)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                var b = Path.GetFullPath(second)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string? GetString(JsonObject node, string name)
+        {
+            try
+            {
+                return node[name]?.GetValue<string>();
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static long GetLong(JsonObject node, string name)
+        {
+            try
+            {
+                return node[name]?.GetValue<long>() ?? 0;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        private static bool GetBool(JsonObject node, string name)
+        {
+            try
+            {
+                return node[name]?.GetValue<bool>() ?? false;
             }
             catch
             {

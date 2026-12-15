@@ -22,8 +22,11 @@ namespace RLLauncher.GameMods
         private static readonly Dictionary<string, CachedManifest> Cache =
             new(StringComparer.OrdinalIgnoreCase);
 
+        private sealed record ManifestContents(string AppName, string BuildVersion,
+            Dictionary<string, string> Files);
+
         private sealed record CachedManifest(long Length, long LastWriteUtcTicks,
-            Dictionary<string, string>? Files);
+            ManifestContents? Contents);
 
         // True when any official Rocket League manifest on this machine lists this exact SHA-256 for
         // this game file path.
@@ -40,7 +43,7 @@ namespace RLLauncher.GameMods
 
             foreach (var manifestPath in EnumerateManifests(installRoot))
             {
-                var files = TryLoad(manifestPath);
+                var files = TryLoad(manifestPath)?.Files;
                 if (files != null &&
                     files.TryGetValue(target, out var officialHash) &&
                     string.Equals(officialHash, sha256, StringComparison.OrdinalIgnoreCase))
@@ -55,10 +58,25 @@ namespace RLLauncher.GameMods
         {
             if (string.IsNullOrWhiteSpace(relativePath) || string.IsNullOrWhiteSpace(sha256))
                 return false;
-            var files = TryLoad(manifestPath);
+            var files = TryLoad(manifestPath)?.Files;
             return files != null &&
                    files.TryGetValue(NormalizeName(relativePath), out var officialHash) &&
                    string.Equals(officialHash, sha256, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // The app name and build version a manifest belongs to. Used before copying an Epic manifest
+        // into Legendary's folder, so Legendary never receives a file for the wrong build.
+        internal static bool TryReadBuildInfo(string manifestPath, out string appName, out string buildVersion)
+        {
+            appName = string.Empty;
+            buildVersion = string.Empty;
+            var contents = TryLoad(manifestPath);
+            if (contents == null)
+                return false;
+
+            appName = contents.AppName;
+            buildVersion = contents.BuildVersion;
+            return true;
         }
 
         private static IEnumerable<string> EnumerateManifests(string installRoot)
@@ -132,7 +150,7 @@ namespace RLLauncher.GameMods
             return result;
         }
 
-        private static Dictionary<string, string>? TryLoad(string path)
+        private static ManifestContents? TryLoad(string path)
         {
             try
             {
@@ -147,24 +165,24 @@ namespace RLLauncher.GameMods
                     if (Cache.TryGetValue(path, out var cached) &&
                         cached.Length == length &&
                         cached.LastWriteUtcTicks == ticks)
-                        return cached.Files;
+                        return cached.Contents;
                 }
 
-                Dictionary<string, string>? files;
+                ManifestContents? contents;
                 try
                 {
-                    files = Parse(File.ReadAllBytes(path));
+                    contents = Parse(File.ReadAllBytes(path));
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                                                InvalidDataException or ArgumentException or
                                                OverflowException or NotSupportedException)
                 {
-                    files = null;
+                    contents = null;
                 }
 
                 lock (CacheGate)
-                    Cache[path] = new CachedManifest(length, ticks, files);
-                return files;
+                    Cache[path] = new CachedManifest(length, ticks, contents);
+                return contents;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
                                            ArgumentException or NotSupportedException)
@@ -173,7 +191,7 @@ namespace RLLauncher.GameMods
             }
         }
 
-        private static Dictionary<string, string>? Parse(byte[] raw)
+        private static ManifestContents? Parse(byte[] raw)
         {
             if (raw.Length < HeaderSize)
                 return null;
@@ -223,7 +241,7 @@ namespace RLLauncher.GameMods
             return ParseBody(body);
         }
 
-        private static Dictionary<string, string>? ParseBody(byte[] body)
+        private static ManifestContents? ParseBody(byte[] body)
         {
             int pos = 0;
 
@@ -240,7 +258,7 @@ namespace RLLauncher.GameMods
             ReadByte(body, ref pos); // is file data
             ReadU32(body, ref pos); // app id
             var appName = ReadFString(body, ref pos);
-            ReadFString(body, ref pos); // build version
+            var buildVersion = ReadFString(body, ref pos);
             ReadFString(body, ref pos); // launch exe
             ReadFString(body, ref pos); // launch command
 
@@ -355,7 +373,7 @@ namespace RLLauncher.GameMods
             if (fmlVersion >= 2 ? pos != fmlEnd : pos > fmlEnd)
                 return null;
 
-            return files;
+            return new ManifestContents(appName, buildVersion, files);
         }
 
         private static string NormalizeName(string path) =>

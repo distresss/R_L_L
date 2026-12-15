@@ -61,6 +61,8 @@ Compare the resulting 64-character hash with the hash listed in `RL-Launcher.exe
 
 The launcher looks for new versions when it starts. If there is one, the **⋯** menu shows **Update launcher**. You can also choose **Check for launcher updates** at any time. After an update the old version is kept, so **Go back to previous version** is always one click away.
 
+Rocket League updates done through the Epic Games Launcher are recognised automatically: the launcher refreshes Legendary's install record before checking for updates, so it doesn't offer an update that is already installed.
+
 ## Troubleshooting
 
 **The internet stops working after the name changer was used.**
