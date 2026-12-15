@@ -223,7 +223,6 @@ namespace RLLauncher
 
             if (backup.ManagedEntries(MatchMapPatcher.Feature)
                 .Where(entry => entry.State == GameModFileState.Applied)
-                .Take(1)
                 .Any(entry => IsOfficialUpdate(backup.Inspect(entry.RelativePath), installRoot,
                     entry.RelativePath)))
                 reapply.Add(("Arena", "Match map"));
@@ -329,8 +328,26 @@ namespace RLLauncher
         private static bool IsOfficialUpdate(GameModInspection inspection, string installRoot,
             string relativePath) =>
             inspection.Status == GameModFileStatus.Modified &&
-            inspection.CurrentSha256 != null &&
-            OfficialStock.Matches(installRoot, relativePath, inspection.CurrentSha256);
+            IsKnownStockFile(installRoot, relativePath, inspection.CurrentSha256);
+
+        private static bool IsKnownStockFile(string installRoot, string relativePath, string? sha256)
+        {
+            if (string.IsNullOrEmpty(sha256))
+                return false;
+
+            if (OfficialStock.Matches(installRoot, relativePath, sha256))
+                return true;
+
+            if (string.Equals(relativePath, AutoGgPatcher.PackagePath, StringComparison.OrdinalIgnoreCase))
+                return AutoGgPatcher.KnownStockSha256.Contains(sha256);
+            if (string.Equals(relativePath, AppearancePatcher.PackagePath, StringComparison.OrdinalIgnoreCase))
+                return AppearancePatcher.KnownStockSha256.Contains(sha256);
+            if (string.Equals(relativePath, LobbyBackgroundPatcher.PackagePath, StringComparison.OrdinalIgnoreCase))
+                return LobbyBackgroundPatcher.KnownStockSha256.Contains(sha256);
+
+            var arenaHash = MatchMaps.StockHash(Path.GetFileName(relativePath));
+            return arenaHash != null && GameModFileOps.HashEquals(arenaHash, sha256);
+        }
 
         private static bool HasFeature(GameModInspection inspection, string feature) =>
             inspection.Entry?.Features.Contains(feature, StringComparer.OrdinalIgnoreCase) == true;
@@ -688,8 +705,7 @@ namespace RLLauncher
             if (inspection.Error == null &&
                 inspection.Entry != null &&
                 inspection.Status == GameModFileStatus.Modified &&
-                inspection.CurrentSha256 != null &&
-                OfficialStock.Matches(installRoot, path, inspection.CurrentSha256))
+                IsKnownStockFile(installRoot, path, inspection.CurrentSha256))
                 return backup.Rebaseline(path, inspection.CurrentSha256);
 
             return backup.Restore(path);

@@ -59,7 +59,7 @@ namespace RLLauncher.GameMods
             "ceda0affb4986cfa6600d35276f6663cbedfc4d18212474b45e3a335d0e44972",
             "6294bbe9ed83f7590e68dfde6a2b4ce7a3dd4268966ef89a0c4f69ac639bccb9",
             "599bbd96ae751d7700484c287a94906b090ecd4c1e4c77493e5c9628cce34215",
-            "f5949889818c0fcb39b75e8774d5a26938c1e5f66f85e4aa6cb508f3263456bd"
+            "b233261704826de92b5b58332152e3ec986da1febbac712629681a9a7adea0a1"
         };
 
         private static readonly Regex ColorPattern = new("^[0-9A-Fa-f]{6}$", RegexOptions.CultureInvariant);

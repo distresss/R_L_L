@@ -507,6 +507,7 @@ namespace RLLauncher.GameMods
             entry.AppliedSha256 = null;
             entry.PendingSha256 = null;
             entry.State = GameModFileState.Original;
+            entry.Features = new List<string>();
             entry.LastChangedUtc = DateTime.UtcNow;
             manifest.Save(_dataDirectory);
             return Done(GameModOutcome.BackedUp, rel, "The current game file is now the saved original. The previous backup was kept.");
@@ -625,7 +626,13 @@ namespace RLLauncher.GameMods
             if (GameModFileOps.HashEquals(current, entry.OriginalSha256))
             {
                 if (entry.State == GameModFileState.Original && entry.AppliedSha256 == null && entry.PendingSha256 == null)
-                    return false;
+                {
+                    if (entry.Features.Count == 0)
+                        return false;
+
+                    entry.Features = new List<string>();
+                    return true;
+                }
 
                 entry.State = GameModFileState.Original;
                 entry.AppliedSha256 = null;

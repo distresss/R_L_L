@@ -44,7 +44,8 @@ namespace RLLauncher.GameMods
         // SHA-256 of the stock MENU_Main_p.upk this patch was checked against.
         public static readonly IReadOnlySet<string> KnownStockSha256 = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "685663aca35d41941d4dda6cde7939b9b1eee8b8ab6e9d19ceb36933bebc45c4"
+            "685663aca35d41941d4dda6cde7939b9b1eee8b8ab6e9d19ceb36933bebc45c4",
+            "10545a484683bd2a3036c9978496e75c9608570ad89b33fa34fb103d0e25aeab"
         };
 
         private readonly GameModBackup _backup;
