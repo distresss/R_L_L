@@ -72,6 +72,53 @@ namespace RLLauncher
             }
         }
 
+        // The game file a custom file belongs over, using the same rules as applying them.
+        private static string? FindCustomTarget(string installRoot, string name,
+            IReadOnlyDictionary<string, string> targets, out string searchedFolder, out string searchedLabel)
+        {
+            var gameDir = Path.Combine(installRoot, "TAGame");
+            var defaultDir = Path.Combine(installRoot, DefaultCustomTarget);
+            searchedFolder = defaultDir;
+            searchedLabel = "the game";
+
+            if (targets.TryGetValue(name, out var chosenRelative))
+            {
+                var chosenFolder = ResolveWithinInstall(installRoot, chosenRelative);
+                searchedFolder = chosenFolder ?? defaultDir;
+                searchedLabel = chosenRelative;
+                var candidate = chosenFolder == null ? null : Path.Combine(chosenFolder, name);
+                return candidate != null && File.Exists(candidate) ? candidate : null;
+            }
+
+            var defaultCandidate = Path.Combine(defaultDir, name);
+            if (File.Exists(defaultCandidate))
+                return defaultCandidate;
+
+            if (!Directory.Exists(gameDir))
+                return null;
+
+            return Directory.EnumerateFiles(gameDir, name, SearchOption.AllDirectories).FirstOrDefault();
+        }
+
+        // True when at least one custom file is missing from the game or differs from its source.
+        private bool CustomFilesNeedApply(string installRoot)
+        {
+            var sources = GetCustomFiles();
+            if (sources.Length == 0)
+                return false;
+
+            var targets = LoadCustomTargets();
+            foreach (var source in sources)
+            {
+                var name = Path.GetFileName(source);
+                var target = FindCustomTarget(installRoot, name, targets, out _, out _);
+                if (target == null || !FilesAreIdentical(source, target))
+                    return true;
+            }
+
+            return false;
+        }
+
         // ---- Near-miss names ----------------------------------------------------------------------------
         // Game files in the folder whose names are only a few characters different (for example
         // ...FrostyFest2021 vs ...FrostyFest2022), to help spot a mistyped or outdated file name.

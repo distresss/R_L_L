@@ -658,8 +658,6 @@ namespace RLLauncher
                 return string.Empty;
 
             var targets = LoadCustomTargets();
-            var gameDir = Path.Combine(installRoot, "TAGame");
-            var defaultDir = Path.Combine(installRoot, DefaultCustomTarget);
             var applied = 0;
             var alreadyApplied = 0;
             var missing = new List<string>();
@@ -671,33 +669,8 @@ namespace RLLauncher
 
                 try
                 {
-                    string? target = null;
-                    var searchedFolder = defaultDir;
-                    var searchedLabel = "the game";
-
-                    if (targets.TryGetValue(name, out var chosenRelative))
-                    {
-                        // The user picked the folder for this file.
-                        var chosenFolder = ResolveWithinInstall(installRoot, chosenRelative);
-                        searchedFolder = chosenFolder ?? defaultDir;
-                        searchedLabel = chosenRelative;
-
-                        var candidate = chosenFolder == null ? null : Path.Combine(chosenFolder, name);
-                        if (candidate != null && File.Exists(candidate))
-                            target = candidate;
-                    }
-                    else
-                    {
-                        var candidate = Path.Combine(defaultDir, name);
-                        if (File.Exists(candidate))
-                        {
-                            target = candidate;
-                        }
-                        else if (Directory.Exists(gameDir))
-                        {
-                            target = Directory.EnumerateFiles(gameDir, name, SearchOption.AllDirectories).FirstOrDefault();
-                        }
-                    }
+                    var target = FindCustomTarget(installRoot, name, targets,
+                        out var searchedFolder, out var searchedLabel);
 
                     if (target == null)
                     {

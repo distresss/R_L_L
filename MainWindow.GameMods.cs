@@ -200,7 +200,40 @@ namespace RLLauncher
 
             // One short line for the card; the full detail is in the tooltip.
             var notes = new List<string>();
-            var reapply = new List<string>();
+            var reapply = new List<(string Tab, string Name)>();
+
+            if (IsOfficialUpdate(autoGg, installRoot, AutoGgPatcher.PackagePath) &&
+                HasFeature(autoGg, AutoGgPatcher.Feature))
+                reapply.Add(("General", "Auto GG"));
+
+            if (IsOfficialUpdate(appearance, installRoot, AppearancePatcher.PackagePath))
+            {
+                if (HasFeature(appearance, AppearancePatcher.HideDemoFeature))
+                    reapply.Add(("General", "Hide demo"));
+                if (HasFeature(appearance, AppearancePatcher.FlipResetFeature))
+                    reapply.Add(("Colors", "Flip reset"));
+                if (HasFeature(appearance, AppearancePatcher.PrimaryColorRowFeature) ||
+                    HasFeature(appearance, AppearancePatcher.SecondaryColorRowFeature))
+                    reapply.Add(("Colors", "Palettes"));
+            }
+
+            if (IsOfficialUpdate(lobby, installRoot, LobbyBackgroundPatcher.PackagePath) &&
+                HasFeature(lobby, LobbyBackgroundPatcher.Feature))
+                reapply.Add(("Arena", "Lobby"));
+
+            if (backup.ManagedEntries(MatchMapPatcher.Feature)
+                .Where(entry => entry.State == GameModFileState.Applied)
+                .Take(1)
+                .Any(entry => IsOfficialUpdate(backup.Inspect(entry.RelativePath), installRoot,
+                    entry.RelativePath)))
+                reapply.Add(("Arena", "Match map"));
+
+            if (CustomFilesNeedApply(installRoot))
+                reapply.Add(("General", "Custom files"));
+
+            if (reapply.Count > 0)
+                notes.Insert(0, "Reapply: " + DescribeReapply(reapply));
+
             foreach (var (name, inspection, path) in new[]
                      {
                          ("Auto GG", autoGg, AutoGgPatcher.PackagePath),
@@ -209,18 +242,12 @@ namespace RLLauncher
                      })
             {
                 if (IsOfficialUpdate(inspection, installRoot, path))
-                {
-                    reapply.Add(name);
                     continue;
-                }
 
                 var text = Describe(inspection, installRoot, path);
                 if (text != "installed" && !text.StartsWith("original file", StringComparison.Ordinal))
                     notes.Add(name + ": " + text);
             }
-
-            if (reapply.Count > 0)
-                notes.Insert(0, "Reapply: " + string.Join(", ", reapply));
 
             if (matchMapCount > 0 && matchMap.AppliedFileCount != matchMap.ManagedFileCount)
                 notes.Add("Match map: some arena files are missing or need recovery.");
@@ -304,6 +331,25 @@ namespace RLLauncher
             inspection.Status == GameModFileStatus.Modified &&
             inspection.CurrentSha256 != null &&
             OfficialStock.Matches(installRoot, relativePath, inspection.CurrentSha256);
+
+        private static bool HasFeature(GameModInspection inspection, string feature) =>
+            inspection.Entry?.Features.Contains(feature, StringComparer.OrdinalIgnoreCase) == true;
+
+        // A single feature is named directly. Two or more in the same tab are shortened to the tab,
+        // which keeps the status line small without hiding what needs attention.
+        private static string DescribeReapply(IEnumerable<(string Tab, string Name)> items)
+        {
+            var labels = new List<string>();
+            foreach (var group in items.GroupBy(item => item.Tab))
+            {
+                var names = group.Select(item => item.Name)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                labels.Add(names.Count > 1 ? group.Key + " tab" : names[0]);
+            }
+
+            return string.Join(", ", labels);
+        }
 
         private static string Describe(GameModInspection inspection, string installRoot, string relativePath)
         {
