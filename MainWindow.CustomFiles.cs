@@ -103,6 +103,9 @@ namespace RLLauncher
         // True when at least one custom file is missing from the game or differs from its source.
         private bool CustomFilesNeedApply(string installRoot)
         {
+            if (!CustomFilesEnabled)
+                return false;
+
             var sources = GetCustomFiles();
             if (sources.Length == 0)
                 return false;
@@ -190,6 +193,9 @@ namespace RLLauncher
         // ---- The "Custom files" card ----------------------------------------------------------------------
         private void OpenCustomFilesPanel(bool expandWindow = true)
         {
+            if (!CustomFilesEnabled)
+                return;
+
             Directory.CreateDirectory(CustomFilesFolder);
             RebuildCustomFilesList();
             OpenToolPanel(CustomFilesPanel, expandWindow ? null : 0);
@@ -363,6 +369,9 @@ namespace RLLauncher
 
         private void CustomFilesApplyButton_Click(object sender, RoutedEventArgs e)
         {
+            if (!CustomFilesEnabled)
+                return;
+
             // Same action as the "Apply custom files" menu item (it shows its own result message).
             CustomFilesButton_Click(sender, e);
             RebuildCustomFilesList();

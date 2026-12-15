@@ -126,6 +126,14 @@ namespace RLLauncher
         // Button: replace the game's files with the ones in the "custom-files" folder, on demand.
         private async void CustomFilesButton_Click(object sender, RoutedEventArgs e)
         {
+            if (!CustomFilesEnabled)
+            {
+                MessageBox.Show(this,
+                    "Custom files are temporarily unavailable after a game update.",
+                    "Apply custom files", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
             if (_updateRunning)
                 return;
 
@@ -431,12 +439,15 @@ namespace RLLauncher
                 return;
             }
 
+            var repairAfterText = CustomFilesEnabled
+                ? "Only the files in your custom-files folder are put back automatically afterwards; " +
+                  "other edited files, such as .ini files, are not."
+                : "Custom files are not put back automatically right now.";
             var answer = MessageBox.Show(this,
                 "This checks every Rocket League file against Epic's official version and re-downloads " +
                 "any that differ.\n\n" +
                 "That also resets files you've edited by hand (custom files, edited .ini files) back " +
-                "to stock. Only the files in your custom-files folder are put back automatically " +
-                "afterwards; other edited files, such as .ini files, are not.\n\nContinue?",
+                "to stock. " + repairAfterText + "\n\nContinue?",
                 "Verify / repair", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes)
                 return;
@@ -653,6 +664,9 @@ namespace RLLauncher
         // are reported instead, together with game files whose names are almost the same.
         private string ApplyCustomFiles(string installRoot)
         {
+            if (!CustomFilesEnabled)
+                return string.Empty;
+
             var sources = GetCustomFiles();
             if (sources.Length == 0)
                 return string.Empty;

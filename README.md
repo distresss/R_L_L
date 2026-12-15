@@ -22,9 +22,9 @@ Keep the game updated, repaired and backed up, from one small window.
 **Guided setup:** Get everything configured through a single Setup card.
 
 **Mod Manager:** A built-in mod manager with three tabs, with no separate setup: the signed game package keys it needs are downloaded and verified automatically. Game files are checked against the official Epic/Legendary file manifest, so mods keep working after game updates that change stock files.
-General: Auto GG, hide demolition effects and manage custom game files that are kept across game updates and repairs.
+General: Auto GG and hide demolition effects. Custom files are temporarily unavailable after a game update.
 Colors: Customize flip reset shockwave colors and create custom primary and secondary garage color palettes. Generate gradients between the first and last colors in a palette with one click.
-Arena: Choose the arena displayed directly in the main menu as your lobby background, or select which arena to play your matches in.
+Arena: Lobby background and match map are temporarily unavailable after a game update.
 
 **Backup & restore:** Back up accounts, settings and custom files, optionally password-protected.
 
@@ -89,7 +89,7 @@ Everything lives next to `RL-Launcher.exe`:
 | `launcher-settings.json` | Pins, recent accounts, last account, BakkesMod path. A `.bak` copy is kept. |
 | `launcher.log` | Errors, for bug reports. |
 | `legendary-config/` | Epic login for the updater. |
-| `custom-files/` | Files you want copied into the game after updates. |
+| `custom-files/` | Saved custom files. Applying them to the game is temporarily unavailable. |
 
 The Mod manager also keeps its data in your Windows profile:
 
