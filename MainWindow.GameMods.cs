@@ -202,9 +202,9 @@ namespace RLLauncher
             var notes = new List<string>();
             foreach (var (name, text) in new[]
                      {
-                         ("Auto GG", Describe(autoGg)),
-                         ("Appearance", Describe(appearance)),
-                         ("Lobby background", Describe(lobby))
+                         ("Auto GG", Describe(autoGg, installRoot, AutoGgPatcher.PackagePath)),
+                         ("Appearance", Describe(appearance, installRoot, AppearancePatcher.PackagePath)),
+                         ("Lobby background", Describe(lobby, installRoot, LobbyBackgroundPatcher.PackagePath))
                      })
             {
                 if (text != "installed" && !text.StartsWith("original file", StringComparison.Ordinal))
@@ -221,9 +221,9 @@ namespace RLLauncher
 
             var full = new List<string>
             {
-                "Auto GG: " + Describe(autoGg),
-                "Appearance: " + Describe(appearance),
-                "Lobby background: " + Describe(lobby),
+                "Auto GG: " + Describe(autoGg, installRoot, AutoGgPatcher.PackagePath),
+                "Appearance: " + Describe(appearance, installRoot, AppearancePatcher.PackagePath),
+                "Lobby background: " + Describe(lobby, installRoot, LobbyBackgroundPatcher.PackagePath),
                 "Match map: " + (matchMapCount == 0
                     ? "original files"
                     : MatchMaps.Label(matchMap.RecordedDonor ?? _gameModsMatchMapId) +
@@ -288,10 +288,15 @@ namespace RLLauncher
             });
         }
 
-        private static string Describe(GameModInspection inspection)
+        private static string Describe(GameModInspection inspection, string installRoot, string relativePath)
         {
             if (inspection.Error != null)
                 return "can't check (" + inspection.Error + ")";
+
+            if (inspection.Status == GameModFileStatus.Modified &&
+                inspection.CurrentSha256 != null &&
+                OfficialStock.Matches(installRoot, relativePath, inspection.CurrentSha256))
+                return "game updated, apply again";
 
             return inspection.Status switch
             {
