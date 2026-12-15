@@ -273,13 +273,13 @@ namespace RLLauncher
                 "Appearance: " + Describe(appearance, installRoot, AppearancePatcher.PackagePath),
                 "Lobby background: " + (LobbyAndMatchMapEnabled
                     ? Describe(lobby, installRoot, LobbyBackgroundPatcher.PackagePath)
-                    : "temporarily unavailable"),
+                    : "temporarily disabled due to the Season 25 update"),
                 "Match map: " + (LobbyAndMatchMapEnabled
                     ? matchMapCount == 0
                         ? "original files"
                         : MatchMaps.Label(matchMap.RecordedDonor ?? _gameModsMatchMapId) +
                           " (" + matchMapCount + " arena files replaced)"
-                    : "temporarily unavailable")
+                    : "temporarily disabled due to the Season 25 update")
             };
 
             if (!string.IsNullOrEmpty(_gameModsKeysNote))
@@ -1122,8 +1122,8 @@ namespace RLLauncher
         {
             if (!LobbyAndMatchMapEnabled)
             {
-                GameModsLobbyButtonText.Text = "Temporarily unavailable";
-                GameModsLobbyButton.ToolTip = "Temporarily unavailable after a game update.";
+                GameModsLobbyButtonText.Text = "Temporarily disabled";
+                GameModsLobbyButton.ToolTip = "Temporarily disabled due to the Season 25 update.";
                 return;
             }
 
@@ -1154,8 +1154,8 @@ namespace RLLauncher
         {
             if (!LobbyAndMatchMapEnabled)
             {
-                GameModsMatchMapButtonText.Text = "Temporarily unavailable";
-                GameModsMatchMapButton.ToolTip = "Temporarily unavailable after a game update.";
+                GameModsMatchMapButtonText.Text = "Temporarily disabled";
+                GameModsMatchMapButton.ToolTip = "Temporarily disabled due to the Season 25 update.";
                 return;
             }
 
@@ -1401,9 +1401,9 @@ namespace RLLauncher
         {
             if (!CustomFilesEnabled)
             {
-                GameModsCustomFilesText.Text = "Temporarily unavailable after a game update.";
+                GameModsCustomFilesText.Text = "Temporarily disabled due to the Season 25 update.";
                 GameModsCustomManageButton.IsEnabled = false;
-                GameModsCustomManageButton.ToolTip = "Temporarily unavailable after a game update.";
+                GameModsCustomManageButton.ToolTip = "Temporarily disabled due to the Season 25 update.";
                 return;
             }
 

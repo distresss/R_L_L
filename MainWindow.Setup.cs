@@ -346,12 +346,12 @@ namespace RLLauncher
                     ? CustomFileCount() > 0
                         ? $"{CustomFileCount()} file(s) apply after updates and repairs. If that fails, apply them manually from the menu."
                         : "Optional. Files you add apply after updates and repairs."
-                    : "Temporarily unavailable after a game update.",
+                    : "Temporarily disabled due to the Season 25 update.",
                 () => CustomFilesEnabled && CustomFileCount() > 0, "Manage", FixCustomFilesAsync,
                 Optional: true, ShowActionWhenDone: true,
                 ActionTip: CustomFilesEnabled
                     ? "Add, remove or apply custom files"
-                    : "Temporarily unavailable after a game update",
+                    : "Temporarily disabled due to the Season 25 update",
                 Enabled: CustomFilesEnabled)
         };
 

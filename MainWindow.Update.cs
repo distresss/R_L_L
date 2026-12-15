@@ -129,7 +129,7 @@ namespace RLLauncher
             if (!CustomFilesEnabled)
             {
                 MessageBox.Show(this,
-                    "Custom files are temporarily unavailable after a game update.",
+                    "Custom files are temporarily disabled due to the Season 25 update.",
                     "Apply custom files", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
