@@ -1,3 +1,21 @@
+// RL Launcher - UpkContainer.cs
+// Copyright (C) 2026 distresss
+// Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
+// Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
 using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
@@ -375,17 +393,30 @@ namespace RLLauncher.GameMods
             if (newTableOffset < 0)
                 throw new UpkFormatException("The edited package has an invalid header (depends table before names).");
 
+            if (modified.NameOffset != original.NameOffset)
+                throw new UpkFormatException("The edited package moved its name table, which the original layout can't keep.");
+
             var chunkShift = (long)modified.DependsOffset - originalChunks[0].UncompressedOffset;
 
             var tableLength = 4 + originalChunks.Count * entrySize;
-            var headerLength = (((long)newTableOffset + tableLength) + 15) & ~15L;
+            var requiredPlainLength = checked((long)newTableOffset + tableLength);
+            var headerLength = (requiredPlainLength + 15) & ~15L;
             if (headerLength > int.MaxValue)
                 throw new UpkFormatException("The package header is too large.");
 
             var headerPlain = new byte[headerLength];
             opened.DecryptedRegion.AsSpan(0, (int)Math.Min(opened.DecryptedRegion.Length, headerLength)).CopyTo(headerPlain);
 
-            var newTotalHeaderSize = checked(modified.NameOffset + (int)headerLength + original.GarbageSize);
+            // The physical gap between the encrypted header and the first chunk is what matters to the
+            // loader; garbage_size also counts the AES padding of the encrypted header.
+            var gapStart = (long)original.NameOffset + opened.EncryptedRegion.Length;
+            var gapEnd = originalChunks[0].CompressedOffset;
+            if (gapEnd > originalFile.Length || gapEnd < gapStart)
+                throw new UpkFormatException("The original package's chunk layout is inconsistent.");
+            var gapLength = checked((int)(gapEnd - gapStart));
+            var gap = originalFile.AsSpan((int)gapStart, gapLength).ToArray();
+            var newGarbageSize = checked(gapLength + (int)headerLength - (int)requiredPlainLength);
+            var newTotalHeaderSize = checked(modified.NameOffset + (int)headerLength + gapLength);
 
             var rebuilt = new List<UpkChunk>(originalChunks.Count);
             var payloads = new List<byte[]>(originalChunks.Count);
@@ -453,20 +484,9 @@ namespace RLLauncher.GameMods
                 }
             }
 
+            PatchI32(prefix, original.GarbageSizeAt, newGarbageSize);
             PatchI32(prefix, original.CompressedChunksOffsetAt, newTableOffset);
-            PatchI32(prefix, original.LastBlockSizeAt, rebuilt[^1].UncompressedSize);
-
-            // The small gap between the encrypted header and the first chunk is carried over untouched.
-            var gapStart = (long)original.NameOffset + opened.EncryptedRegion.Length;
-            var gapEnd = originalChunks[0].CompressedOffset;
-            if (gapEnd > originalFile.Length || gapEnd < original.GarbageSize)
-                throw new UpkFormatException("The original package's chunk layout is inconsistent.");
-
-            byte[] gap;
-            if (gapEnd - gapStart == original.GarbageSize)
-                gap = originalFile.AsSpan((int)gapStart, original.GarbageSize).ToArray();
-            else
-                gap = originalFile.AsSpan((int)(gapEnd - original.GarbageSize), original.GarbageSize).ToArray();
+            PatchI32(prefix, original.LastBlockSizeAt, gapLength % 16);
 
             var total = (long)prefix.Length + encryptedHeader.Length + gap.Length + payloads.Sum(p => (long)p.Length);
             if (total > int.MaxValue)
@@ -597,6 +617,7 @@ namespace RLLauncher.GameMods
             var regionLength = opened.EncryptedRegion.Length;
             if (firstOffset > originalFile.Length || (long)original.NameOffset + regionLength > firstOffset)
                 throw new UpkFormatException("The original package's header layout can't be kept.");
+            var physicalGap = firstOffset - (long)original.NameOffset - regionLength;
 
             var rebuilt = new List<UpkChunk>(chunks.Count);
             var payloads = new List<byte[]>(chunks.Count);
@@ -629,11 +650,14 @@ namespace RLLauncher.GameMods
             encrypted.CopyTo(output, original.NameOffset);
 
             // "Last block size" is only touched when it clearly follows the last chunk (or its last
-            // 128 KB block) in the original; any other value is left exactly as it was.
+            // 128 KB block) in the original; any other value is left exactly as it was. Stock Season 25
+            // packages instead store the physical gap mod 16 there, which must stay untouched.
             var oldLast = last.UncompressedSize;
             var newLast = rebuilt[^1].UncompressedSize;
             int? lastBlock = null;
-            if (original.LastBlockSize == oldLast)
+            if (original.LastBlockSize == (int)(physicalGap % 16))
+                lastBlock = null;
+            else if (original.LastBlockSize == oldLast)
                 lastBlock = newLast;
             else if (original.LastBlockSize == (oldLast % BlockSize == 0 ? BlockSize : oldLast % BlockSize))
                 lastBlock = newLast % BlockSize == 0 ? BlockSize : newLast % BlockSize;

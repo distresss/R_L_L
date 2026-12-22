@@ -1,3 +1,18 @@
+// RL Launcher - MainWindow.Update.cs
+// Copyright (C) 2026 distresss
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -23,6 +38,11 @@ namespace RLLauncher
             "https://github.com/legendary-gl/legendary/releases/latest/download/legendary_windows_x64.exe";
 
         private const string RocketLeagueAppName = "Sugar"; // Rocket League's Epic app name
+
+        // Legendary's default timeout for Epic API requests is only 10 seconds. Right after a
+        // long file verification that was enough to make the request fail with "Read timed out",
+        // so give Epic a bit more time. If it still fails, the repair is retried automatically.
+        private const int LegendaryApiTimeoutSeconds = 60;
 
         private bool _updateRunning;
 
@@ -126,14 +146,6 @@ namespace RLLauncher
         // Button: replace the game's files with the ones in the "custom-files" folder, on demand.
         private async void CustomFilesButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!CustomFilesEnabled)
-            {
-                MessageBox.Show(this,
-                    "Custom files are temporarily disabled due to the Season 25 update.",
-                    "Apply custom files", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
             if (_updateRunning)
                 return;
 
@@ -308,6 +320,7 @@ namespace RLLauncher
 
             var header = ParseCsvLine(lines[0]);
             var nameIndex = header.IndexOf("App name");
+            var installedIndex = header.IndexOf("Installed version");
             var availableIndex = header.IndexOf("Available version");
             var updateIndex = header.IndexOf("Update available");
             if (nameIndex < 0 || updateIndex < 0)
@@ -323,6 +336,25 @@ namespace RLLauncher
 
                 var updateAvailable = string.Equals(fields[updateIndex], "True",
                     StringComparison.OrdinalIgnoreCase);
+
+                // Legendary's "Update available" flag only compares version strings. Decide from the
+                // full build order (Update, CL, hotfix) instead, using the newer of Legendary's and
+                // Epic's installed record so a stale Epic record can't hide the real installed build.
+                if (installedIndex >= 0 && fields.Count > installedIndex &&
+                    availableIndex >= 0 && fields.Count > availableIndex &&
+                    TryParseBuildVersion(fields[installedIndex], out var installed) &&
+                    TryParseBuildVersion(fields[availableIndex], out var available))
+                {
+                    if (installRoot != null)
+                    {
+                        var epicVersion = GetEpicInstalledVersion(installRoot);
+                        if (TryParseBuildVersion(epicVersion, out var epic) &&
+                            epic.CompareTo(installed) > 0)
+                            installed = epic;
+                    }
+
+                    return available.CompareTo(installed) > 0;
+                }
 
                 // Fallback if Legendary's record couldn't be refreshed: Epic's own record says the
                 // installed build is already the one Legendary calls available.
@@ -439,15 +471,12 @@ namespace RLLauncher
                 return;
             }
 
-            var repairAfterText = CustomFilesEnabled
-                ? "Only the files in your custom-files folder are put back automatically afterwards; " +
-                  "other edited files, such as .ini files, are not."
-                : "Custom files are not put back automatically right now.";
             var answer = MessageBox.Show(this,
                 "This checks every Rocket League file against Epic's official version and re-downloads " +
                 "any that differ.\n\n" +
                 "That also resets files you've edited by hand (custom files, edited .ini files) back " +
-                "to stock. " + repairAfterText + "\n\nContinue?",
+                "to stock. Only the files in your custom-files folder are put back automatically " +
+                "afterwards; other edited files, such as .ini files, are not.\n\nContinue?",
                 "Verify / repair", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes)
                 return;
@@ -458,10 +487,10 @@ namespace RLLauncher
             // actually installed, especially after an update done through Epic.
             SyncLegendaryWithEpic(installRoot);
 
-            var exitCode = await RunLegendaryAsync($"-y repair {RocketLeagueAppName}");
+            var exitCode = await RunRocketLeagueRepairWithRetryAsync();
             if (exitCode != 0)
             {
-                MessageBox.Show(this, "The repair didn't finish. See the console output for details.",
+                MessageBox.Show(this, "The repair didn't finish. Check your internet connection and try again.",
                     "Verify / repair", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -470,6 +499,38 @@ namespace RLLauncher
             MessageBox.Show(this,
                 "Rocket League's files were checked." + (customResult.Length > 0 ? "\n\n" + customResult : ""),
                 "Verify / repair", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private async Task<int> RunRocketLeagueRepairWithRetryAsync()
+        {
+            const int maxAttempts = 3;
+            var repairFile = Path.Combine(LegendaryConfigDir, "tmp", $"{RocketLeagueAppName}.repair");
+
+            for (var attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                var exitCode = await RunLegendaryAsync(
+                    $"-y repair {RocketLeagueAppName} --dl-timeout {LegendaryApiTimeoutSeconds}",
+                    pauseOnError: false);
+                if (exitCode == 0)
+                    return 0;
+
+                // Legendary writes Sugar.repair once the verification pass finishes. If the repair
+                // fails after that (for example an Epic request timing out), running it again skips
+                // the long verification and resumes the repair. Do that automatically instead of
+                // making the user start Verify / repair again.
+                if (attempt >= maxAttempts || !File.Exists(repairFile))
+                {
+                    AppLog.Write($"RunRocketLeagueRepair: attempt {attempt} failed (exit code {exitCode}); " +
+                                 $"repair file present: {File.Exists(repairFile)}");
+                    return exitCode;
+                }
+
+                AppLog.Write($"RunRocketLeagueRepair: attempt {attempt} failed (exit code {exitCode}), " +
+                             "retrying with the existing repair file.");
+                await Task.Delay(TimeSpan.FromSeconds(2 * attempt));
+            }
+
+            return 1;
         }
 
         // Shows its own message, naming the process, only when Rocket League really is running.
@@ -571,7 +632,8 @@ namespace RLLauncher
             SyncLegendaryWithEpic(installRoot);
 
             // 4) The actual update (does nothing if you're already on the latest version)
-            var updateExit = await RunLegendaryAsync($"-y update {RocketLeagueAppName}");
+            var updateExit = await RunLegendaryAsync(
+                $"-y update {RocketLeagueAppName} --dl-timeout {LegendaryApiTimeoutSeconds}");
             if (updateExit == 0)
             {
                 _rocketLeagueUpdateAvailable = false;
@@ -664,9 +726,6 @@ namespace RLLauncher
         // are reported instead, together with game files whose names are almost the same.
         private string ApplyCustomFiles(string installRoot)
         {
-            if (!CustomFilesEnabled)
-                return string.Empty;
-
             var sources = GetCustomFiles();
             if (sources.Length == 0)
                 return string.Empty;
@@ -972,18 +1031,47 @@ namespace RLLauncher
         private static string? GetEpicInstalledVersion(string installRoot) =>
             FindEpicInstall(installRoot)?.Version;
 
-        // "++Prime+Update61-CL-537086" -> 61; "++Prime+Update60.1-CL-533021" -> 60.1. Only used to
-        // decide whether Epic's record is newer than Legendary's, never to change a version string.
-        private static decimal? BuildNumber(string version)
+        // Builds from Epic look like "++Prime+Update61-CL-537469-pchotfix1": the Update number,
+        // the CL, then an optional hotfix number. Ordered as Epic ships them.
+        private readonly record struct BuildVersion(decimal Update, long Cl, int Hotfix)
+            : IComparable<BuildVersion>
         {
-            var match = Regex.Match(version, @"Update\s*(\d+(?:\.\d+)?)", RegexOptions.IgnoreCase);
-            if (!match.Success)
-                return null;
+            public int CompareTo(BuildVersion other)
+            {
+                var result = Update.CompareTo(other.Update);
+                if (result != 0)
+                    return result;
+                result = Cl.CompareTo(other.Cl);
+                return result != 0 ? result : Hotfix.CompareTo(other.Hotfix);
+            }
+        }
 
-            return decimal.TryParse(match.Groups[1].Value, NumberStyles.Number,
-                CultureInfo.InvariantCulture, out var value)
-                ? value
-                : null;
+        private static bool TryParseBuildVersion(string? version, out BuildVersion parsed)
+        {
+            parsed = default;
+            if (string.IsNullOrWhiteSpace(version))
+                return false;
+
+            var match = Regex.Match(version,
+                @"Update\s*(\d+(?:\.\d+)?)\s*-\s*CL\s*-\s*(\d+)(?:\s*-\s*(?:pc)?hotfix\s*(\d+))?",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (!match.Success)
+                return false;
+
+            if (!decimal.TryParse(match.Groups[1].Value, NumberStyles.Number,
+                    CultureInfo.InvariantCulture, out var update) ||
+                !long.TryParse(match.Groups[2].Value, NumberStyles.None,
+                    CultureInfo.InvariantCulture, out var cl))
+                return false;
+
+            var hotfix = 0;
+            if (match.Groups[3].Success &&
+                !int.TryParse(match.Groups[3].Value, NumberStyles.None,
+                    CultureInfo.InvariantCulture, out hotfix))
+                return false;
+
+            parsed = new BuildVersion(update, cl, hotfix);
+            return true;
         }
 
         private static bool ShouldUseEpicVersion(string epicVersion, string? legendaryVersion)
@@ -991,12 +1079,11 @@ namespace RLLauncher
             if (string.IsNullOrWhiteSpace(legendaryVersion))
                 return true;
 
-            var epicBuild = BuildNumber(epicVersion);
-            var legendaryBuild = BuildNumber(legendaryVersion);
-            if (epicBuild == null || legendaryBuild == null)
+            if (!TryParseBuildVersion(epicVersion, out var epic) ||
+                !TryParseBuildVersion(legendaryVersion, out var legendary))
                 return false; // don't guess when the version format is unknown
 
-            return epicBuild >= legendaryBuild;
+            return epic.CompareTo(legendary) >= 0;
         }
 
         private static string UniqueBackupPath(string path)
@@ -1099,11 +1186,15 @@ namespace RLLauncher
         }
 
         // Runs legendary.exe in a visible console window (so you can see progress and paste
-        // the login code). If it fails, the window stays open until a key is pressed.
-        private Task<int> RunLegendaryAsync(string arguments)
+        // the login code). If it fails, the window stays open until a key is pressed, unless
+        // pauseOnError is false (the caller then reports the failure itself).
+        private Task<int> RunLegendaryAsync(string arguments, bool pauseOnError = true)
         {
+            var failureCommand = pauseOnError
+                ? "echo. & echo Something went wrong - see the messages above. & pause & exit /b 1"
+                : "exit /b 1";
             var commandLine =
-                $"/c \"\"{LegendaryExePath}\" {arguments} & if errorlevel 1 (echo. & echo Something went wrong - see the messages above. & pause & exit /b 1)\"";
+                $"/c \"\"{LegendaryExePath}\" -A {LegendaryApiTimeoutSeconds} {arguments} & if errorlevel 1 ({failureCommand})\"";
 
             var startInfo = new ProcessStartInfo
             {

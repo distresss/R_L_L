@@ -23,11 +23,9 @@ Keep the game updated, repaired and backed up, from one small window.
 
 **Mod Manager:** A built-in mod manager with three tabs, with no separate setup: the signed game package keys it needs are downloaded and verified automatically. Game files are checked against the official Epic/Legendary file manifest, so mods keep working after game updates that change stock files.
 
-General: Auto GG and hide demolition effects. Custom files are temporarily disabled due to the Season 25 update.
-
+General: Auto GG, hide demolition effects and manage custom game files that are kept across game updates and repairs.
 Colors: Customize flip reset shockwave colors and create custom primary and secondary garage color palettes. Generate gradients between the first and last colors in a palette with one click.
-
-Arena: Lobby background and match map are temporarily disabled due to the Season 25 update.
+Arena: Choose the arena displayed directly in the main menu as your lobby background, or select which arena to play your matches in.
 
 **Backup & restore:** Back up accounts, settings and custom files, optionally password-protected.
 
@@ -92,7 +90,7 @@ Everything lives next to `RL-Launcher.exe`:
 | `launcher-settings.json` | Pins, recent accounts, last account, BakkesMod path. A `.bak` copy is kept. |
 | `launcher.log` | Errors, for bug reports. |
 | `legendary-config/` | Epic login for the updater. |
-| `custom-files/` | Saved custom files. Applying them to the game is temporarily disabled due to the Season 25 update. |
+| `custom-files/` | Files you want copied into the game after updates. |
 
 The Mod manager also keeps its data in your Windows profile:
 
@@ -109,7 +107,7 @@ RL Launcher builds on the work of others and downloads some of it when you run S
 
 - [Slipstream](https://github.com/jun-eau/Slipstream), starts Rocket League for each account.
 - [Legendary](https://github.com/derrod/legendary), the command-line Epic Games client used for updates and repairs.
-- [RocketSwap](https://github.com/RocketSwapDev/RocketSwap), publishes the signed Rocket League game package keys the Mod manager downloads.
+- [RocketSwap](https://github.com/RocketSwapDev/RocketSwap), publishes the signed Rocket League game package keys the Mod manager downloads. Portions of the Mod manager's UPK/package handling, Instant Suite/Auto GG, appearance/arena/lobby patching, backup/safety code and package-key verification/import logic are derived from or adapted from RocketSwap, which is licensed under GPL-3.0. See [NOTICE](NOTICE) for attribution and the changes made.
 - [Titanium.Web.Proxy](https://github.com/justcoders/Titanium-Web-Proxy), used by the optional name changer.
 - [BakkesMod](https://bakkesmod.com), supported if you use it.
 
@@ -117,4 +115,11 @@ RL Launcher builds on the work of others and downloads some of it when you run S
 
 RL Launcher is an unofficial, independent project. It is **not affiliated with, endorsed by or supported by Epic Games or Psyonix**. Rocket League and Epic Games are trademarks of their respective owners. Use it at your own risk, and read the terms of the services you use it with.
 
-Copyright © distresss. All rights reserved.
+## License
+
+RL Launcher is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. See [LICENSE](LICENSE) for the full license text
+and [NOTICE](NOTICE) for third-party attribution, including RocketSwap, and the changes made.
+
+Copyright (C) 2026 distresss.

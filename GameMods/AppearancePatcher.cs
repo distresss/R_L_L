@@ -1,4 +1,22 @@
-﻿using System.Buffers.Binary;
+﻿// RL Launcher - AppearancePatcher.cs
+// Copyright (C) 2026 distresss
+// Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
+// Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+using System.Buffers.Binary;
 using System.IO;
 using System.Text.RegularExpressions;
 
@@ -59,7 +77,8 @@ namespace RLLauncher.GameMods
             "ceda0affb4986cfa6600d35276f6663cbedfc4d18212474b45e3a335d0e44972",
             "6294bbe9ed83f7590e68dfde6a2b4ce7a3dd4268966ef89a0c4f69ac639bccb9",
             "599bbd96ae751d7700484c287a94906b090ecd4c1e4c77493e5c9628cce34215",
-            "b233261704826de92b5b58332152e3ec986da1febbac712629681a9a7adea0a1"
+            "b233261704826de92b5b58332152e3ec986da1febbac712629681a9a7adea0a1",
+            "a2ddd009f8d6266ae39199375f8646466714d8bb9127187d90e306b52ec04eea"
         };
 
         private static readonly Regex ColorPattern = new("^[0-9A-Fa-f]{6}$", RegexOptions.CultureInvariant);

@@ -1,4 +1,22 @@
-﻿using System.IO;
+﻿// RL Launcher - MatchMapPatcher.cs
+// Copyright (C) 2026 distresss
+// Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
+// Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+using System.IO;
 using System.Text.Json;
 
 namespace RLLauncher.GameMods
@@ -151,6 +169,13 @@ namespace RLLauncher.GameMods
                         return Failed(restoreError);
                 }
 
+                // Arenas restored before a game update keep their old saved original in the manifest
+                // even though the game has since replaced the file with a new stock build. Adopt any
+                // such stock arena now so applying the match map doesn't stop on a false conflict.
+                var adoptError = AdoptStockArenas();
+                if (adoptError != null)
+                    return Failed(adoptError);
+
                 progress?.Invoke(new MatchMapProgress(0, 1, "Checking " + MatchMaps.Label(donor) + "..."));
 
                 var donorHash = GameModFileOps.Sha256Hex(donorPath);
@@ -301,6 +326,18 @@ namespace RLLauncher.GameMods
                     }
                 }
 
+                if (replaced == 0 && problems.Count > 0)
+                {
+                    return new MatchMapApplyResult
+                    {
+                        Succeeded = false,
+                        Message = "The match map couldn't be applied. " +
+                                  string.Join(" ", problems.Take(3).Select(ProblemText)),
+                        Skipped = skipped,
+                        Problems = problems
+                    };
+                }
+
                 if (replaced == 0)
                     return Failed("No standard Soccar arenas could be replaced, so nothing was changed. " +
                                   "Your game version may be newer than this build understands.");
@@ -311,7 +348,8 @@ namespace RLLauncher.GameMods
                     {
                         Succeeded = false,
                         Message = "The match map stopped after " + replaced + " arenas. " +
-                                  "The ones already replaced are safe and valid; apply again to finish.",
+                                  string.Join(" ", problems.Take(3).Select(ProblemText)) +
+                                  " The ones already replaced are safe and valid; apply again to finish.",
                         Replaced = replaced,
                         Skipped = skipped,
                         Problems = problems
@@ -449,6 +487,48 @@ namespace RLLauncher.GameMods
         }
 
         // ---- Checks ---------------------------------------------------------------------------------
+
+        private static string ProblemText(GameModResult problem) =>
+            Path.GetFileName(problem.RelativePath) + ": " + problem.Message;
+
+        // A game update can replace arena files R_L_L had restored earlier while their saved
+        // originals still point at the previous build. When the live file is proven to be a stock
+        // package, make it the new saved original; leave any unknown-looking file untouched.
+        private string? AdoptStockArenas()
+        {
+            var problems = new List<GameModResult>();
+            foreach (var entry in _backup.ManagedEntries())
+            {
+                var name = Path.GetFileName(entry.RelativePath);
+                if (!string.Equals(entry.RelativePath.Replace('\\', '/'), RelativePath(name),
+                        StringComparison.OrdinalIgnoreCase) ||
+                    !MatchMaps.IsCandidate(name) || !MatchMaps.IsKnownStock(name))
+                    continue;
+
+                var inspection = _backup.Inspect(entry.RelativePath);
+                if (inspection.Error != null ||
+                    inspection.Status != GameModFileStatus.Modified ||
+                    inspection.CurrentSha256 == null ||
+                    !IsStock(name, inspection.CurrentSha256))
+                    continue;
+
+                var rebased = _backup.Rebaseline(entry.RelativePath, inspection.CurrentSha256);
+                if (rebased.Succeeded)
+                {
+                    _log?.Invoke("MatchMap: adopted updated stock arena " + name);
+                }
+                else
+                {
+                    problems.Add(rebased);
+                    _log?.Invoke("MatchMap: could not adopt stock arena " + name + ": " + rebased.Message);
+                }
+            }
+
+            if (problems.Count == 0)
+                return null;
+            return "The saved arena originals couldn't be updated for this game version. " +
+                   string.Join(" ", problems.Take(3).Select(ProblemText));
+        }
 
         private static bool SameArchetypes(MatchMapDonor donor, MatchMapTarget target)
         {

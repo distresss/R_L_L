@@ -1,3 +1,21 @@
+// RL Launcher - MainWindow.GameMods.cs
+// Copyright (C) 2026 distresss
+// Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
+// Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -17,11 +35,6 @@ namespace RLLauncher
         private const double GameModsPanelExtraHeight = 0;
         private const int PaletteSquares = 10;
 
-        // Season 25 game files broke these features. Keep them switched off until the local fixes
-        // are ready; set a switch to true to turn its features back on.
-        private static readonly bool LobbyAndMatchMapEnabled = false;
-        private static readonly bool CustomFilesEnabled = false;
-
         private bool _gameModsBusy;
         private bool _gameModsKeysBusy;
         private string? _gameModsKeysNote;
@@ -29,6 +42,39 @@ namespace RLLauncher
         private string? _gameModsLobbyId;
         private string? _gameModsMatchMapId;
         private bool _customFilesFromModManager;
+
+        // Status checks hash large game packages, so they run in the background. Only the newest
+        // request may update the panel, and repeated checks reuse hashes of unchanged files.
+        private sealed class GameModsStatusRequest
+        {
+            public string InstallRoot = string.Empty;
+            public string? MatchMapId;
+            public string? KeysNote;
+            public string? SettingsNote;
+        }
+
+        private sealed class GameModsStatusResult
+        {
+            public string Text = string.Empty;
+            public string Details = string.Empty;
+        }
+
+        private sealed class GameModsInspectionCacheEntry
+        {
+            public string ManifestStamp = string.Empty;
+            public long Length;
+            public DateTime LastWriteUtc;
+            public GameModInspection Inspection = null!;
+        }
+
+        private GameModsStatusRequest? _gameModsStatusRequest;
+        private CancellationTokenSource? _gameModsStatusCts;
+        private int _gameModsStatusRequestId;
+        private bool _gameModsStatusRunning;
+        private bool _gameModsStatusPending;
+        private string _gameModsInspectionStamp = string.Empty;
+        private readonly Dictionary<string, GameModsInspectionCacheEntry> _gameModsInspectionCache =
+            new(StringComparer.OrdinalIgnoreCase);
 
         // The custom car color rows (Primary and Secondary) as the person is editing them.
         private sealed class CarRowState
@@ -77,8 +123,8 @@ namespace RLLauncher
 
             LoadGameModsPanel();
             OpenToolPanel(GameModsPanel, GameModsPanelExtraHeight);
-            RefreshGameModsStatus();
             StartGameKeysRefresh();
+            RefreshGameModsStatus();
         }
 
         private void GameModsCloseButton_Click(object sender, RoutedEventArgs e)
@@ -161,9 +207,6 @@ namespace RLLauncher
             _gameModsMatchMapId = settings.MatchMap;
             UpdateGameModsMatchMapButton();
             UpdateCustomFilesSummary();
-            GameModsLobbyButton.IsEnabled = LobbyAndMatchMapEnabled && !_gameModsBusy;
-            GameModsMatchMapButton.IsEnabled = LobbyAndMatchMapEnabled && !_gameModsBusy;
-            GameModsCustomManageButton.IsEnabled = CustomFilesEnabled && !_gameModsBusy;
         }
 
         // ---- Tabs -----------------------------------------------------------------------------------
@@ -195,16 +238,114 @@ namespace RLLauncher
 
             if (!TryFindInstallRoot(out var installRoot, out var details))
             {
+                CancelGameModsStatusRefresh();
                 SetGameModsStatus("Rocket League folder not found.", "Rocket League folder not found.\n" + details);
                 return;
             }
 
+            _gameModsStatusRequest = new GameModsStatusRequest
+            {
+                InstallRoot = installRoot,
+                MatchMapId = _gameModsMatchMapId,
+                KeysNote = _gameModsKeysNote,
+                SettingsNote = _gameModsSettingsNote
+            };
+            _gameModsStatusRequestId++;
+
+            if (string.IsNullOrEmpty(GameModsStatusText.Text))
+                SetGameModsStatus(_gameModsKeysNote ?? "Checking game files...");
+
+            if (_gameModsStatusRunning)
+            {
+                _gameModsStatusPending = true;
+                return;
+            }
+
+            StartGameModsStatusRefresh();
+        }
+
+        private void CancelGameModsStatusRefresh()
+        {
+            _gameModsStatusRequestId++;
+            _gameModsStatusPending = false;
+            _gameModsStatusCts?.Cancel();
+        }
+
+        private void StartGameModsStatusRefresh()
+        {
+            if (_gameModsStatusRequest == null)
+                return;
+
+            _gameModsStatusPending = false;
+            _gameModsStatusRunning = true;
+            var request = _gameModsStatusRequest;
+            var id = _gameModsStatusRequestId;
+            var cts = new CancellationTokenSource();
+            _gameModsStatusCts = cts;
+            _ = RunGameModsStatusRefreshAsync(request, id, cts);
+        }
+
+        private async Task RunGameModsStatusRefreshAsync(GameModsStatusRequest request, int id,
+            CancellationTokenSource cts)
+        {
+            GameModsStatusResult? result = null;
+            try
+            {
+                result = await Task.Run(() => BuildGameModsStatus(request, cts.Token));
+            }
+            catch (OperationCanceledException)
+            {
+                // A newer request or a file-changing operation superseded this check.
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write("RefreshGameModsStatus", ex);
+            }
+            finally
+            {
+                if (ReferenceEquals(_gameModsStatusCts, cts))
+                    _gameModsStatusCts = null;
+                cts.Dispose();
+            }
+
+            if (result != null && id == _gameModsStatusRequestId && !_gameModsBusy)
+            {
+                SetGameModsStatus(result.Text, result.Details);
+                UpdateCustomFilesSummary();
+            }
+
+            _gameModsStatusRunning = false;
+            if (_gameModsStatusPending && !_gameModsBusy && _gameModsStatusRequest != null)
+                StartGameModsStatusRefresh();
+        }
+
+        private GameModsStatusResult BuildGameModsStatus(GameModsStatusRequest request,
+            CancellationToken cancellationToken)
+        {
+            var installRoot = request.InstallRoot;
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var manifestPath = Path.Combine(GameModsDataDirectory, "manifest.json");
+            var manifestInfo = new FileInfo(manifestPath);
+            var manifestStamp = manifestInfo.Exists
+                ? manifestInfo.Length + ":" + manifestInfo.LastWriteTimeUtc.Ticks
+                : "none";
+            if (!string.Equals(_gameModsInspectionStamp, manifestStamp, StringComparison.Ordinal))
+            {
+                _gameModsInspectionCache.Clear();
+                _gameModsInspectionStamp = manifestStamp;
+            }
+
             var backup = new GameModBackup(installRoot, GameModsDataDirectory);
-            var autoGg = backup.Inspect(AutoGgPatcher.PackagePath);
-            var appearance = backup.Inspect(AppearancePatcher.PackagePath);
-            var lobby = backup.Inspect(LobbyBackgroundPatcher.PackagePath);
+            var autoGg = InspectCached(backup, installRoot, AutoGgPatcher.PackagePath, manifestStamp,
+                cancellationToken);
+            var appearance = InspectCached(backup, installRoot, AppearancePatcher.PackagePath, manifestStamp,
+                cancellationToken);
+            var lobby = InspectCached(backup, installRoot, LobbyBackgroundPatcher.PackagePath, manifestStamp,
+                cancellationToken);
             var matchMap = new MatchMapPatcher(installRoot, GameModsDataDirectory, null);
-            var matchMapCount = matchMap.AppliedFileCount;
+            var matchMapEntries = backup.ManagedEntries(MatchMapPatcher.Feature);
+            var matchMapCount = matchMapEntries.Count(entry => entry.State == GameModFileState.Applied);
 
             // One short line for the card; the full detail is in the tooltip.
             var notes = new List<string>();
@@ -225,19 +366,26 @@ namespace RLLauncher
                     reapply.Add(("Colors", "Palettes"));
             }
 
-            if (LobbyAndMatchMapEnabled &&
-                IsOfficialUpdate(lobby, installRoot, LobbyBackgroundPatcher.PackagePath) &&
+            if (IsOfficialUpdate(lobby, installRoot, LobbyBackgroundPatcher.PackagePath) &&
                 HasFeature(lobby, LobbyBackgroundPatcher.Feature))
                 reapply.Add(("Arena", "Lobby"));
 
-            if (LobbyAndMatchMapEnabled &&
-                backup.ManagedEntries(MatchMapPatcher.Feature)
-                .Where(entry => entry.State == GameModFileState.Applied)
-                .Any(entry => IsOfficialUpdate(backup.Inspect(entry.RelativePath), installRoot,
-                    entry.RelativePath)))
-                reapply.Add(("Arena", "Match map"));
+            foreach (var entry in matchMapEntries)
+            {
+                if (entry.State != GameModFileState.Applied)
+                    continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                var inspection = InspectCached(backup, installRoot, entry.RelativePath, manifestStamp,
+                    cancellationToken);
+                if (IsOfficialUpdate(inspection, installRoot, entry.RelativePath))
+                {
+                    reapply.Add(("Arena", "Match map"));
+                    break;
+                }
+            }
 
-            if (CustomFilesEnabled && CustomFilesNeedApply(installRoot))
+            cancellationToken.ThrowIfCancellationRequested();
+            if (CustomFilesNeedApply(installRoot, cancellationToken))
                 reapply.Add(("General", "Custom files"));
 
             if (reapply.Count > 0)
@@ -258,8 +406,7 @@ namespace RLLauncher
                     notes.Add(name + ": " + text);
             }
 
-            if (LobbyAndMatchMapEnabled && matchMapCount > 0 &&
-                matchMap.AppliedFileCount != matchMap.ManagedFileCount)
+            if (matchMapCount > 0 && matchMapCount != matchMap.ManagedFileCount)
                 notes.Add("Match map: some arena files are missing or need recovery.");
 
             // Keep the compact status area for actionable problems only. A list of installed
@@ -271,21 +418,17 @@ namespace RLLauncher
             {
                 "Auto GG: " + Describe(autoGg, installRoot, AutoGgPatcher.PackagePath),
                 "Appearance: " + Describe(appearance, installRoot, AppearancePatcher.PackagePath),
-                "Lobby background: " + (LobbyAndMatchMapEnabled
-                    ? Describe(lobby, installRoot, LobbyBackgroundPatcher.PackagePath)
-                    : "temporarily disabled due to the Season 25 update"),
-                "Match map: " + (LobbyAndMatchMapEnabled
-                    ? matchMapCount == 0
-                        ? "original files"
-                        : MatchMaps.Label(matchMap.RecordedDonor ?? _gameModsMatchMapId) +
-                          " (" + matchMapCount + " arena files replaced)"
-                    : "temporarily disabled due to the Season 25 update")
+                "Lobby background: " + Describe(lobby, installRoot, LobbyBackgroundPatcher.PackagePath),
+                "Match map: " + (matchMapCount == 0
+                    ? "original files"
+                    : MatchMaps.Label(matchMap.RecordedDonor ?? request.MatchMapId) +
+                      " (" + matchMapCount + " arena files replaced)")
             };
 
-            if (!string.IsNullOrEmpty(_gameModsKeysNote))
+            if (!string.IsNullOrEmpty(request.KeysNote))
             {
-                lines.Add(_gameModsKeysNote!);
-                full.Add(_gameModsKeysNote!);
+                lines.Add(request.KeysNote!);
+                full.Add(request.KeysNote!);
             }
             else if (!GameKeysService.HaveKeys)
             {
@@ -294,14 +437,59 @@ namespace RLLauncher
                          "they are needed.");
             }
 
-            if (!string.IsNullOrEmpty(_gameModsSettingsNote))
+            if (!string.IsNullOrEmpty(request.SettingsNote))
             {
-                lines.Add(_gameModsSettingsNote!);
-                full.Add(_gameModsSettingsNote!);
+                lines.Add(request.SettingsNote!);
+                full.Add(request.SettingsNote!);
             }
 
-            SetGameModsStatus(string.Join("\n", lines), string.Join("\n", full));
-            UpdateCustomFilesSummary();
+            return new GameModsStatusResult
+            {
+                Text = string.Join("\n", lines),
+                Details = string.Join("\n", full)
+            };
+        }
+
+        // Hashing the same unchanged package again is wasted work. A file is re-checked when either
+        // the file or the manifest changes.
+        private GameModInspection InspectCached(GameModBackup backup, string installRoot, string relativePath,
+            string manifestStamp, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!GameModFileOps.TryResolveTarget(installRoot, relativePath, out _, out var full, out _))
+                return backup.Inspect(relativePath);
+
+            long length;
+            DateTime lastWriteUtc;
+            try
+            {
+                var info = new FileInfo(full);
+                if (!info.Exists)
+                    return backup.Inspect(relativePath);
+                length = info.Length;
+                lastWriteUtc = info.LastWriteTimeUtc;
+            }
+            catch
+            {
+                return backup.Inspect(relativePath);
+            }
+
+            if (_gameModsInspectionCache.TryGetValue(relativePath, out var cached) &&
+                string.Equals(cached.ManifestStamp, manifestStamp, StringComparison.Ordinal) &&
+                cached.Length == length &&
+                cached.LastWriteUtc == lastWriteUtc)
+                return cached.Inspection;
+
+            cancellationToken.ThrowIfCancellationRequested();
+            var inspection = backup.Inspect(relativePath);
+            _gameModsInspectionCache[relativePath] = new GameModsInspectionCacheEntry
+            {
+                ManifestStamp = manifestStamp,
+                Length = length,
+                LastWriteUtc = lastWriteUtc,
+                Inspection = inspection
+            };
+            return inspection;
         }
 
         private void SetGameModsStatus(string text, string? details = null)
@@ -319,7 +507,6 @@ namespace RLLauncher
 
             _gameModsKeysBusy = true;
             _gameModsKeysNote = GameKeysService.HaveKeys ? null : "Getting the package keys...";
-            RefreshGameModsStatus();
 
             _ = Task.Run(async () =>
             {
@@ -442,12 +629,10 @@ namespace RLLauncher
 
             var needsKeys = settings.AutoGg || settings.HideDemoEffects || settings.FlipResetEnabled ||
                             settings.PrimaryColorRowEnabled || settings.SecondaryColorRowEnabled ||
-                            (LobbyAndMatchMapEnabled &&
-                             (settings.LobbyBackground != null || settings.MatchMap != null));
+                            settings.LobbyBackground != null || settings.MatchMap != null;
 
             // The match map rewrites dozens of arena files, so ask once before doing it.
-            if (LobbyAndMatchMapEnabled && settings.MatchMap != null &&
-                MatchMapWouldChange(installRoot, settings.MatchMap))
+            if (settings.MatchMap != null && MatchMapWouldChange(installRoot, settings.MatchMap))
             {
                 var answer = MessageBox.Show(this,
                     "Use " + MatchMaps.Label(settings.MatchMap) + " for your matches?\n\n" +
@@ -558,8 +743,7 @@ namespace RLLauncher
 
             var needsKeys = settings.AutoGg || settings.HideDemoEffects || settings.FlipResetEnabled ||
                             settings.PrimaryColorRowEnabled || settings.SecondaryColorRowEnabled ||
-                            (LobbyAndMatchMapEnabled &&
-                             (settings.LobbyBackground != null || settings.MatchMap != null));
+                            settings.LobbyBackground != null || settings.MatchMap != null;
             var keys = needsKeys ? UpkKeyring.Load(GameModsKeysFile) : null;
 
             if (settings.AutoGg)
@@ -603,40 +787,37 @@ namespace RLLauncher
                 }
             }
 
-            if (LobbyAndMatchMapEnabled)
+            if (settings.LobbyBackground != null)
             {
-                if (settings.LobbyBackground != null)
+                var patcher = new LobbyBackgroundPatcher(installRoot, dataDirectory, keys!);
+                results.Add(patcher.Apply(settings.LobbyBackground));
+            }
+            else
+            {
+                var inspection = backup.Inspect(LobbyBackgroundPatcher.PackagePath);
+                if (inspection.Status is GameModFileStatus.Applied or GameModFileStatus.Original
+                    or GameModFileStatus.Pending or GameModFileStatus.Modified)
                 {
-                    var patcher = new LobbyBackgroundPatcher(installRoot, dataDirectory, keys!);
-                    results.Add(patcher.Apply(settings.LobbyBackground));
+                    results.Add(RestoreGameFile(backup, installRoot, LobbyBackgroundPatcher.PackagePath));
                 }
-                else
-                {
-                    var inspection = backup.Inspect(LobbyBackgroundPatcher.PackagePath);
-                    if (inspection.Status is GameModFileStatus.Applied or GameModFileStatus.Original
-                        or GameModFileStatus.Pending or GameModFileStatus.Modified)
-                    {
-                        results.Add(RestoreGameFile(backup, installRoot, LobbyBackgroundPatcher.PackagePath));
-                    }
-                }
+            }
 
-                // The match map goes last: it replaces many arena packages, and the other features never
-                // touch arena files, so this keeps the run easy to follow and easy to undo.
-                if (settings.MatchMap != null)
+            // The match map goes last: it replaces many arena packages, and the other features never
+            // touch arena files, so this keeps the run easy to follow and easy to undo.
+            if (settings.MatchMap != null)
+            {
+                var patcher = new MatchMapPatcher(installRoot, dataDirectory, keys);
+                var applied = patcher.Apply(settings.MatchMap, matchMapProgress);
+                results.Add(DescribeMatchMap(applied));
+            }
+            else
+            {
+                var patcher = new MatchMapPatcher(installRoot, dataDirectory, keys);
+                if (patcher.HasSavedOriginals)
                 {
-                    var patcher = new MatchMapPatcher(installRoot, dataDirectory, keys);
-                    var applied = patcher.Apply(settings.MatchMap, matchMapProgress);
-                    results.Add(DescribeMatchMap(applied));
-                }
-                else
-                {
-                    var patcher = new MatchMapPatcher(installRoot, dataDirectory, keys);
-                    if (patcher.HasSavedOriginals)
-                    {
-                        var restored = patcher.Restore(matchMapProgress);
-                        if (restored.Replaced > 0 || !restored.Succeeded)
-                            results.Add(DescribeMatchMap(restored));
-                    }
+                    var restored = patcher.Restore(matchMapProgress);
+                    if (restored.Replaced > 0 || !restored.Succeeded)
+                        results.Add(DescribeMatchMap(restored));
                 }
             }
 
@@ -791,6 +972,9 @@ namespace RLLauncher
 
         private void SetGameModsBusy(bool busy, string? message = null)
         {
+            if (busy)
+                CancelGameModsStatusRefresh();
+
             _gameModsBusy = busy;
             GameModsApplyButton.IsEnabled = !busy;
             GameModsRestoreButton.IsEnabled = !busy;
@@ -803,9 +987,9 @@ namespace RLLauncher
             GameModsCarTabSecondary.IsEnabled = !busy;
             GameModsCarAddButton.IsEnabled = !busy;
             GameModsCarEditor.IsEnabled = !busy;
-            GameModsLobbyButton.IsEnabled = LobbyAndMatchMapEnabled && !busy;
-            GameModsMatchMapButton.IsEnabled = LobbyAndMatchMapEnabled && !busy;
-            GameModsCustomManageButton.IsEnabled = CustomFilesEnabled && !busy;
+            GameModsLobbyButton.IsEnabled = !busy;
+            GameModsMatchMapButton.IsEnabled = !busy;
+            GameModsCustomManageButton.IsEnabled = !busy;
 
             if (message != null)
                 SetGameModsStatus(message);
@@ -1120,21 +1304,13 @@ namespace RLLauncher
 
         private void UpdateGameModsLobbyButton()
         {
-            if (!LobbyAndMatchMapEnabled)
-            {
-                GameModsLobbyButtonText.Text = "Temporarily disabled";
-                GameModsLobbyButton.ToolTip = "Temporarily disabled due to the Season 25 update.";
-                return;
-            }
-
-            GameModsLobbyButton.ToolTip = "Choose a lobby background";
             var choice = LobbyBackgrounds.Find(_gameModsLobbyId);
             GameModsLobbyButtonText.Text = choice?.Label ?? "Game default";
         }
 
         private void GameModsLobbyButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!LobbyAndMatchMapEnabled || _gameModsBusy)
+            if (_gameModsBusy)
                 return;
 
             ShowChoiceGridWindow("Lobby background", "Choose the background shown in the main menu.",
@@ -1152,21 +1328,13 @@ namespace RLLauncher
 
         private void UpdateGameModsMatchMapButton()
         {
-            if (!LobbyAndMatchMapEnabled)
-            {
-                GameModsMatchMapButtonText.Text = "Temporarily disabled";
-                GameModsMatchMapButton.ToolTip = "Temporarily disabled due to the Season 25 update.";
-                return;
-            }
-
-            GameModsMatchMapButton.ToolTip = "Choose the arena for your matches";
             var choice = MatchMaps.Find(_gameModsMatchMapId);
             GameModsMatchMapButtonText.Text = choice?.Label ?? "Game default";
         }
 
         private void GameModsMatchMapButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!LobbyAndMatchMapEnabled || _gameModsBusy)
+            if (_gameModsBusy)
                 return;
 
             string? cookedFolder = null;
@@ -1399,15 +1567,6 @@ namespace RLLauncher
 
         private void UpdateCustomFilesSummary()
         {
-            if (!CustomFilesEnabled)
-            {
-                GameModsCustomFilesText.Text = "Temporarily disabled due to the Season 25 update.";
-                GameModsCustomManageButton.IsEnabled = false;
-                GameModsCustomManageButton.ToolTip = "Temporarily disabled due to the Season 25 update.";
-                return;
-            }
-
-            GameModsCustomManageButton.ToolTip = "Choose where each file goes";
             var count = GetCustomFiles().Length;
             GameModsCustomFilesText.Text = count switch
             {
@@ -1419,7 +1578,7 @@ namespace RLLauncher
 
         private void GameModsManageCustomFilesButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!CustomFilesEnabled || _gameModsBusy)
+            if (_gameModsBusy)
                 return;
 
             _customFilesFromModManager = true;
@@ -1429,7 +1588,7 @@ namespace RLLauncher
 
         private void GameModsApplyCustomFilesButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!CustomFilesEnabled || _gameModsBusy)
+            if (_gameModsBusy)
                 return;
 
             // The custom-files action shows its own result message and checks the game is closed.

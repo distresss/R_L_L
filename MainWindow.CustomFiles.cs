@@ -1,4 +1,22 @@
-﻿using System.Diagnostics;
+﻿// RL Launcher - MainWindow.CustomFiles.cs
+// Copyright (C) 2026 distresss
+// Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
+// Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -101,11 +119,8 @@ namespace RLLauncher
         }
 
         // True when at least one custom file is missing from the game or differs from its source.
-        private bool CustomFilesNeedApply(string installRoot)
+        private bool CustomFilesNeedApply(string installRoot, CancellationToken cancellationToken = default)
         {
-            if (!CustomFilesEnabled)
-                return false;
-
             var sources = GetCustomFiles();
             if (sources.Length == 0)
                 return false;
@@ -113,6 +128,7 @@ namespace RLLauncher
             var targets = LoadCustomTargets();
             foreach (var source in sources)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var name = Path.GetFileName(source);
                 var target = FindCustomTarget(installRoot, name, targets, out _, out _);
                 if (target == null || !FilesAreIdentical(source, target))
@@ -193,9 +209,6 @@ namespace RLLauncher
         // ---- The "Custom files" card ----------------------------------------------------------------------
         private void OpenCustomFilesPanel(bool expandWindow = true)
         {
-            if (!CustomFilesEnabled)
-                return;
-
             Directory.CreateDirectory(CustomFilesFolder);
             RebuildCustomFilesList();
             OpenToolPanel(CustomFilesPanel, expandWindow ? null : 0);
@@ -369,9 +382,6 @@ namespace RLLauncher
 
         private void CustomFilesApplyButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!CustomFilesEnabled)
-                return;
-
             // Same action as the "Apply custom files" menu item (it shows its own result message).
             CustomFilesButton_Click(sender, e);
             RebuildCustomFilesList();

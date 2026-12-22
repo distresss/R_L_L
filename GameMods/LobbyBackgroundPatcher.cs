@@ -1,4 +1,22 @@
-﻿using System.Buffers.Binary;
+﻿// RL Launcher - LobbyBackgroundPatcher.cs
+// Copyright (C) 2026 distresss
+// Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
+// Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+using System.Buffers.Binary;
 using System.IO;
 
 namespace RLLauncher.GameMods
@@ -45,7 +63,8 @@ namespace RLLauncher.GameMods
         public static readonly IReadOnlySet<string> KnownStockSha256 = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "685663aca35d41941d4dda6cde7939b9b1eee8b8ab6e9d19ceb36933bebc45c4",
-            "10545a484683bd2a3036c9978496e75c9608570ad89b33fa34fb103d0e25aeab"
+            "10545a484683bd2a3036c9978496e75c9608570ad89b33fa34fb103d0e25aeab",
+            "b1f7cad680d91238dfee079709d5e99c00db89ba721d05d4fba83ec6b2c1fc46"
         };
 
         private readonly GameModBackup _backup;

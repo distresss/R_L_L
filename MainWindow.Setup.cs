@@ -1,3 +1,18 @@
+// RL Launcher - MainWindow.Setup.cs
+// Copyright (C) 2026 distresss
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -37,8 +52,7 @@ namespace RLLauncher
             bool Optional = false,
             bool ShowActionWhenDone = false,
             string? ActionTip = null,
-            Func<string?>? Health = null,
-            bool Enabled = true);
+            Func<string?>? Health = null);
 
         // ---- Taller cards (Setup, Backup) ---------------------------------------------------------
         // These cards need more room than the normal window offers, so the window grows while
@@ -342,17 +356,12 @@ namespace RLLauncher
                 ActionTip: "Link your installed Rocket League to the updater",
                 Health: LinkProblem),
             new SetupItem("Custom files",
-                CustomFilesEnabled
-                    ? CustomFileCount() > 0
-                        ? $"{CustomFileCount()} file(s) apply after updates and repairs. If that fails, apply them manually from the menu."
-                        : "Optional. Files you add apply after updates and repairs."
-                    : "Temporarily disabled due to the Season 25 update.",
-                () => CustomFilesEnabled && CustomFileCount() > 0, "Manage", FixCustomFilesAsync,
+                CustomFileCount() > 0
+                    ? $"{CustomFileCount()} file(s) apply after updates and repairs. If that fails, apply them manually from the menu."
+                    : "Optional. Files you add apply after updates and repairs.",
+                () => CustomFileCount() > 0, "Manage", FixCustomFilesAsync,
                 Optional: true, ShowActionWhenDone: true,
-                ActionTip: CustomFilesEnabled
-                    ? "Add, remove or apply custom files"
-                    : "Temporarily disabled due to the Season 25 update",
-                Enabled: CustomFilesEnabled)
+                ActionTip: "Add, remove or apply custom files")
         };
 
         private string CustomFilesFolder => Path.Combine(_accountsDirectory, "custom-files");
@@ -363,8 +372,7 @@ namespace RLLauncher
         // Opens the card where the custom files and their folders are managed.
         private Task FixCustomFilesAsync()
         {
-            if (CustomFilesEnabled)
-                OpenCustomFilesPanel();
+            OpenCustomFilesPanel();
             return Task.CompletedTask;
         }
 
@@ -540,8 +548,6 @@ namespace RLLauncher
                         Height = 30,
                         Margin = new Thickness(8, 0, 0, 0),
                         VerticalAlignment = VerticalAlignment.Center,
-                        IsEnabled = item.Enabled,
-                        Opacity = item.Enabled ? 1 : 0.5,
                         BorderBrush = (Brush)FindResource("BorderBrush"),
                         ToolTip = item.ActionTip ?? item.Title,
                         Content = new TextBlock

@@ -1,4 +1,22 @@
-﻿using System.Buffers.Binary;
+﻿// RL Launcher - MatchMapAlias.cs
+// Copyright (C) 2026 distresss
+// Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
+// Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+using System.Buffers.Binary;
 using System.IO;
 using System.Text;
 
@@ -442,8 +460,9 @@ namespace RLLauncher.GameMods
             var requiredPlainLength = newChunkTableOffset + chunkTableLength;
             var encryptedPlainLength = (requiredPlainLength + 15) & ~15;
             var aesPadding = encryptedPlainLength - requiredPlainLength;
-            var newGarbageSize = donor.GapBytes.Length + aesPadding;
-            var newTotalHeaderSize = newNameOffset + requiredPlainLength + newGarbageSize;
+            var newGarbageSize = checked(donor.GapBytes.Length + aesPadding);
+            var newTotalHeaderSize = checked(newNameOffset + encryptedPlainLength + donor.GapBytes.Length);
+            var lastBlockSize = donor.GapBytes.Length % 16;
 
             var newChunks = new List<UpkChunk>(donor.Opened.Chunks.Count);
             var payloads = new List<byte[]>(donor.Opened.Chunks.Count);
@@ -505,6 +524,13 @@ namespace RLLauncher.GameMods
             PatchI32(prefix, summary.ThumbnailTableOffsetAt, newThumbnailOffset);
             PatchI32(prefix, summary.GarbageSizeAt, newGarbageSize);
             PatchI32(prefix, summary.CompressedChunksOffsetAt, newChunkTableOffset);
+            PatchI32(prefix, summary.LastBlockSizeAt, lastBlockSize);
+
+            // Stock packages keep these three loader invariants. Refuse to build one that breaks them.
+            if (newTotalHeaderSize != newChunks[0].CompressedOffset ||
+                newTotalHeaderSize - newGarbageSize - newNameOffset != requiredPlainLength ||
+                lastBlockSize != donor.GapBytes.Length % 16)
+                throw new UpkFormatException("The rebuilt arena header doesn't match the stock layout.");
 
             // Only the newest generation carries the live counts; older ones are history.
             if (summary.GenerationCount > 0)

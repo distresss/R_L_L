@@ -1,4 +1,22 @@
-﻿using System.IO;
+﻿// RL Launcher - AutoGgPatcher.cs
+// Copyright (C) 2026 distresss
+// Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
+// Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+using System.IO;
 
 namespace RLLauncher.GameMods
 {
@@ -24,7 +42,8 @@ namespace RLLauncher.GameMods
             "10f4abf4fdecddbee84a8076727932bbcf0b9b626baba04947c62fa67c14c95c",
             "5a636b32161918571b4a46111b995ad3d50fcd6a41c4c8ace89d97f307c1bdf1",
             "936ffb471c126bcb678836d7a76136d0b6041a8eecd6376371b70d008f839382",
-            "5918e62740d77e9c00907aa8c33c4e545c73c4926a9aec5db50621f93539f40c"
+            "5918e62740d77e9c00907aa8c33c4e545c73c4926a9aec5db50621f93539f40c",
+            "9fbc7dc31074649fe647c2d840b2bdb3b9c0cb1cbde9a8eba871b16f01aea93f"
         };
 
         private readonly GameModBackup _backup;

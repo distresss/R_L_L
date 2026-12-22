@@ -28,6 +28,10 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 $publishedExe = Join-Path $out 'RL Launcher.exe'
 $exe = Join-Path $out 'RL-Launcher.exe'
 Move-Item -LiteralPath $publishedExe -Destination $exe
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination $out
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NOTICE') -Destination $out
+$license = Join-Path $out 'LICENSE'
+$notice = Join-Path $out 'NOTICE'
 $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
 $shaFile = "$exe.sha256"
 # UTF-8 without a BOM, hash first: that is what the launcher reads.
@@ -36,7 +40,7 @@ Write-Host "Built $exe"
 Write-Host "SHA-256 $hash"
 
 if ($Upload) {
-    gh release create "v$Version" $exe $shaFile `
+    gh release create "v$Version" $exe $shaFile $license $notice `
         --repo "distresss/R_L_L" `
         --title "v$Version" `
         --generate-notes
