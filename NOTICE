@@ -26,7 +26,7 @@ Derived or adapted parts include, without limitation:
 - The standalone CUSTOMALPHASWAP alpha boost swap and UPK editor scripts
   (alpha_boost_swap.py, rl_upk_editor.py), maintained outside this repository.
 
-Changes made for RL Launcher / R_L_L:
+Changes made for RL Launcher / R_L_L (December 2026):
 
 - Ported/adapted the relevant RocketSwap functionality to C#/.NET and integrated it
   into the launcher's Mod manager, backup and safety checks.
