@@ -19,3 +19,14 @@ coverage/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Launcher runtime/private files (kept next to the executable)
+/keys.txt
+/keys.txt.sig
+/launcher.log
+/launcher-settings.json
+/launcher-settings.json.bak
+/*.rlbackup
+/*.json
+/custom-files/
+/legendary-config/
