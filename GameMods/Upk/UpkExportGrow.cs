@@ -2,6 +2,8 @@
 // Copyright (C) 2026 distresss
 // Portions derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
 // Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.
+// Works with UPK parsing helpers ported from rl_upk_editor.py by Crunchy (CrunchyRL)
+// and JFXJ (https://github.com/CrunchyRL/RLUPKTools).
 // Changes: ported/adapted to C#/.NET and integrated into RL Launcher.
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by

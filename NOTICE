@@ -7,36 +7,52 @@ See LICENSE for the full license text.
 Third-party attribution and changes
 -----------------------------------
 
+RocketSwap
+----------
 Portions of this project are derived from or adapted from RocketSwap
 (https://github.com/RocketSwapDev/RocketSwap), Copyright (C) RocketSwap contributors,
 licensed under the GNU General Public License v3.0.
 
+GameMods/Resources/InstantSuite.as is included from RocketSwap unmodified apart from
+its added file header. GameMods/Resources/InstantSuite.abc is included unmodified from
+RocketSwap.
+
 Derived or adapted parts include, without limitation:
 
-- Mod manager UPK/package parsing, unpacking, repacking, property editing and export
-  handling (GameMods/Upk/*, GameMods/AppearancePatcher.cs,
-  GameMods/LobbyBackgroundPatcher.cs, GameMods/MatchMapPatcher.cs, GameMods/MatchMaps.cs,
-  GameMods/AutoGgPatcher.cs, GameMods/GameModBackup.cs, GameMods/GameModFileOps.cs,
-  GameMods/OfficialStock.cs, MainWindow.GameMods.cs, MainWindow.CustomFiles.cs).
+- Mod manager UPK package handling built on UPK helpers ported from RLUPKTools (see
+  below), plus property editing, patching and export growth (GameMods/Upk/*,
+  GameMods/AppearancePatcher.cs, GameMods/LobbyBackgroundPatcher.cs,
+  GameMods/MatchMapPatcher.cs, GameMods/MatchMaps.cs, GameMods/AutoGgPatcher.cs,
+  GameMods/GameModBackup.cs, GameMods/GameModFileOps.cs, GameMods/OfficialStock.cs,
+  MainWindow.GameMods.cs, MainWindow.CustomFiles.cs).
 - Instant Suite / Auto GG ABC module and injection logic
-  (GameMods/Resources/InstantSuite.as, GameMods/Resources/InstantSuite.abc,
-  GameMods/Upk/UpkInstantSuite.cs, GameMods/Upk/UpkAbc.cs, GameMods/Upk/UpkSwf.cs).
+  (GameMods/Upk/UpkInstantSuite.cs, GameMods/Upk/UpkAbc.cs, GameMods/Upk/UpkSwf.cs).
 - Signed package-key download, signature verification and legacy import logic
   (GameMods/GameKeysService.cs, GameMods/Upk/UpkKeyring.cs).
-- The standalone CUSTOMALPHASWAP alpha boost swap and UPK editor scripts
-  (alpha_boost_swap.py, rl_upk_editor.py), maintained outside this repository.
+
+RLUPKTools / rl_upk_editor.py (Crunchy and JFXJ)
+------------------------------------------------
+rl_upk_editor.py originates from Crunchy (CrunchyRL) and JFXJ
+(https://github.com/CrunchyRL/RLUPKTools). Crunchy and JFXJ are the original authors
+of rl_upk_editor.py and should be credited for it and for anything ported from it.
+
+The Mod manager's UPK container parsing, encryption/decryption, compressed chunk
+handling, unpacking/repacking, package/property parsing, export handling and header
+rebuilding helpers (GameMods/Upk/UpkContainer.cs, GameMods/Upk/UpkPackage.cs,
+GameMods/Upk/UpkExportGrow.cs, GameMods/Upk/MatchMapAlias.cs) were ported to C#/.NET
+from rl_upk_editor.py.
 
 Changes made for RL Launcher / R_L_L (December 2026):
 
-- Ported/adapted the relevant RocketSwap functionality to C#/.NET and integrated it
-  into the launcher's Mod manager, backup and safety checks.
+- Ported/adapted the relevant RocketSwap functionality and the RLUPKTools
+  rl_upk_editor.py UPK functionality to C#/.NET and integrated them into the
+  launcher's Mod manager, backup and safety checks.
 - Added stock-file validation, atomic/verified file replacement, rollback/restore paths,
   update and repair awareness, UI integration, and GPL-3.0 licensing/notices.
-- The standalone scripts were modified to use verified stock backups, atomic writes and
-  stricter package validation; see the file headers for details.
 
 Corresponding source for the GPL-3.0 work is this repository. RocketSwap's original
-source is available at https://github.com/RocketSwapDev/RocketSwap.
+source is available at https://github.com/RocketSwapDev/RocketSwap. The original
+RLUPKTools source is available at https://github.com/CrunchyRL/RLUPKTools.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

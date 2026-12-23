@@ -107,7 +107,8 @@ RL Launcher builds on the work of others and downloads some of it when you run S
 
 - [Slipstream](https://github.com/jun-eau/Slipstream), starts Rocket League for each account.
 - [Legendary](https://github.com/derrod/legendary), the command-line Epic Games client used for updates and repairs.
-- [RocketSwap](https://github.com/RocketSwapDev/RocketSwap), publishes the signed Rocket League game package keys the Mod manager downloads. Portions of the Mod manager's UPK/package handling, Instant Suite/Auto GG, appearance/arena/lobby patching, backup/safety code and package-key verification/import logic are derived from or adapted from RocketSwap, which is licensed under GPL-3.0. See [NOTICE](NOTICE) for attribution and the changes made.
+- [RocketSwap](https://github.com/RocketSwapDev/RocketSwap), publishes the signed Rocket League game package keys the Mod manager downloads. Portions of the Mod manager's Instant Suite/Auto GG, appearance/arena/lobby patching, backup/safety code and package-key verification/import logic are derived from or adapted from RocketSwap, which is licensed under GPL-3.0. `InstantSuite.as` is included unmodified apart from its added header, and `InstantSuite.abc` is included unmodified. See [NOTICE](NOTICE) for attribution and the changes made.
+- [RLUPKTools](https://github.com/CrunchyRL/RLUPKTools) (Crunchy and JFXJ), original authors of `rl_upk_editor.py`. The Mod manager's UPK container, package parsing and repacking helpers are ported from it. See [NOTICE](NOTICE) for attribution and the changes made.
 - [Titanium.Web.Proxy](https://github.com/justcoders/Titanium-Web-Proxy), used by the optional name changer.
 - [BakkesMod](https://bakkesmod.com), supported if you use it.
 
@@ -120,6 +121,6 @@ RL Launcher is an unofficial, independent project. It is **not affiliated with, 
 RL Launcher is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of the
 License, or (at your option) any later version. See [LICENSE](LICENSE) for the full license text
-and [NOTICE](NOTICE) for third-party attribution, including RocketSwap, and the changes made.
+and [NOTICE](NOTICE) for third-party attribution, including RocketSwap and RLUPKTools (Crunchy and JFXJ), and the changes made.
 
 Copyright (C) 2026 distresss.
