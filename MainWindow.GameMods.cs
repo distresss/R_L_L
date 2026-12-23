@@ -194,8 +194,22 @@ namespace RLLauncher
                 }
             }
 
+            // The performance-mode record is the source of truth for that switch too, including when
+            // the game rewrote TASystemSettings.ini after the last apply.
+            var performance = new PerformanceModePatcher(GameModsDataDirectory).Inspect();
+            if (performance.Status is PerformanceModeStatus.Applied or PerformanceModeStatus.Modified
+                or PerformanceModeStatus.Missing)
+            {
+                settings.PerformanceMode = true;
+            }
+            else if (performance.Status == PerformanceModeStatus.NotManaged)
+            {
+                settings.PerformanceMode = false;
+            }
+
             GameModsAutoGgToggle.IsChecked = settings.AutoGg;
             GameModsHideDemoToggle.IsChecked = settings.HideDemoEffects;
+            GameModsPerformanceToggle.IsChecked = settings.PerformanceMode;
             GameModsFlipToggle.IsChecked = settings.FlipResetEnabled;
             GameModsFlipColorBox.Text = "#" + settings.FlipResetColor.TrimStart('#').ToUpperInvariant();
             UpdateFlipColorSwatch(settings.FlipResetColor);
@@ -346,6 +360,7 @@ namespace RLLauncher
             var matchMap = new MatchMapPatcher(installRoot, GameModsDataDirectory, null);
             var matchMapEntries = backup.ManagedEntries(MatchMapPatcher.Feature);
             var matchMapCount = matchMapEntries.Count(entry => entry.State == GameModFileState.Applied);
+            var performance = new PerformanceModePatcher(GameModsDataDirectory).Inspect();
 
             // One short line for the card; the full detail is in the tooltip.
             var notes = new List<string>();
@@ -384,6 +399,9 @@ namespace RLLauncher
                 }
             }
 
+            if (performance.Status == PerformanceModeStatus.Modified)
+                reapply.Add(("General", "Performance mode"));
+
             cancellationToken.ThrowIfCancellationRequested();
             if (CustomFilesNeedApply(installRoot, cancellationToken))
                 reapply.Add(("General", "Custom files"));
@@ -409,6 +427,11 @@ namespace RLLauncher
             if (matchMapCount > 0 && matchMapCount != matchMap.ManagedFileCount)
                 notes.Add("Match map: some arena files are missing or need recovery.");
 
+            if (performance.Status == PerformanceModeStatus.Missing)
+                notes.Add("Performance mode: settings file missing.");
+            else if (performance.Status == PerformanceModeStatus.Error)
+                notes.Add("Performance mode: can't check (" + (performance.Error ?? "unknown error") + ").");
+
             // Keep the compact status area for actionable problems only. A list of installed
             // features duplicates the switches and takes up space without helping the user.
             var lines = new List<string>();
@@ -419,6 +442,7 @@ namespace RLLauncher
                 "Auto GG: " + Describe(autoGg, installRoot, AutoGgPatcher.PackagePath),
                 "Appearance: " + Describe(appearance, installRoot, AppearancePatcher.PackagePath),
                 "Lobby background: " + Describe(lobby, installRoot, LobbyBackgroundPatcher.PackagePath),
+                "Performance mode: " + DescribePerformance(performance),
                 "Match map: " + (matchMapCount == 0
                     ? "original files"
                     : MatchMaps.Label(matchMap.RecordedDonor ?? request.MatchMapId) +
@@ -570,6 +594,19 @@ namespace RLLauncher
             return string.Join(", ", labels);
         }
 
+        private static string DescribePerformance(PerformanceModeInspection inspection) =>
+            inspection.Status switch
+            {
+                PerformanceModeStatus.NotManaged => "original file",
+                PerformanceModeStatus.Applied => "installed",
+                PerformanceModeStatus.Modified => inspection.ChangedOverrideCount == 1
+                    ? "1 optimization changed, apply again"
+                    : inspection.ChangedOverrideCount + " optimizations changed, apply again",
+                PerformanceModeStatus.Missing => "settings file missing",
+                PerformanceModeStatus.Error => "can't check (" + (inspection.Error ?? "unknown error") + ")",
+                _ => "unknown"
+            };
+
         private static string Describe(GameModInspection inspection, string installRoot, string relativePath)
         {
             if (inspection.Error != null)
@@ -610,6 +647,7 @@ namespace RLLauncher
             var settings = LoadSettingsForApply();
             settings.AutoGg = GameModsAutoGgToggle.IsChecked == true;
             settings.HideDemoEffects = GameModsHideDemoToggle.IsChecked == true;
+            settings.PerformanceMode = GameModsPerformanceToggle.IsChecked == true;
             settings.FlipResetEnabled = GameModsFlipToggle.IsChecked == true;
             settings.FlipResetColor = GameModsFlipColorBox.Text;
             settings.PrimaryColorRowEnabled = _carRows[0].Enabled;
@@ -802,6 +840,16 @@ namespace RLLauncher
                 }
             }
 
+            var performance = new PerformanceModePatcher(dataDirectory);
+            if (settings.PerformanceMode)
+            {
+                results.Add(performance.Apply());
+            }
+            else if (performance.Inspect().Status != PerformanceModeStatus.NotManaged)
+            {
+                results.Add(performance.Restore());
+            }
+
             // The match map goes last: it replaces many arena packages, and the other features never
             // touch arena files, so this keeps the run easy to follow and easy to undo.
             if (settings.MatchMap != null)
@@ -846,6 +894,31 @@ namespace RLLauncher
                     // The window may be closing; the work itself is unaffected.
                 }
             };
+
+        // Rocket League can rewrite TASystemSettings.ini while changing graphics settings, so
+        // reassert the optimization values just before the game starts. Personal settings from the
+        // newest file are kept by the merge; when performance mode is off this does nothing.
+        private static string? ReapplyPerformanceModeBeforeLaunch()
+        {
+            try
+            {
+                var patcher = new PerformanceModePatcher(GameModsDataDirectory);
+                if (patcher.Inspect().Status != PerformanceModeStatus.Modified)
+                    return null;
+
+                var result = patcher.Apply();
+                if (result.Succeeded)
+                    return null;
+
+                AppLog.Write("ReapplyPerformanceModeBeforeLaunch: " + result.Message);
+                return result.Message;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Write("ReapplyPerformanceModeBeforeLaunch", ex);
+                return ex.Message;
+            }
+        }
 
         // ---- Restore --------------------------------------------------------------------------------
 
@@ -933,6 +1006,10 @@ namespace RLLauncher
                 results.Add(RestoreGameFile(backup, installRoot, path));
             }
 
+            var performance = new PerformanceModePatcher(GameModsDataDirectory);
+            if (performance.Inspect().Status != PerformanceModeStatus.NotManaged)
+                results.Add(performance.Restore());
+
             var matchMap = new MatchMapPatcher(installRoot, GameModsDataDirectory, null);
             if (matchMap.HasSavedOriginals)
             {
@@ -949,6 +1026,7 @@ namespace RLLauncher
             var settings = LoadSettingsForApply();
             settings.AutoGg = false;
             settings.HideDemoEffects = false;
+            settings.PerformanceMode = false;
             settings.FlipResetEnabled = false;
             settings.PrimaryColorRowEnabled = false;
             settings.SecondaryColorRowEnabled = false;
@@ -958,6 +1036,7 @@ namespace RLLauncher
 
             GameModsAutoGgToggle.IsChecked = false;
             GameModsHideDemoToggle.IsChecked = false;
+            GameModsPerformanceToggle.IsChecked = false;
             GameModsFlipToggle.IsChecked = false;
             _carRows[0].Enabled = false;
             _carRows[1].Enabled = false;
@@ -980,6 +1059,7 @@ namespace RLLauncher
             GameModsRestoreButton.IsEnabled = !busy;
             GameModsAutoGgToggle.IsEnabled = !busy;
             GameModsHideDemoToggle.IsEnabled = !busy;
+            GameModsPerformanceToggle.IsEnabled = !busy;
             GameModsFlipToggle.IsEnabled = !busy;
             GameModsFlipColorBox.IsEnabled = !busy;
             GameModsFlipColorPickButton.IsEnabled = !busy;
@@ -1435,7 +1515,6 @@ namespace RLLauncher
                 Width = 30, Height = 30, Margin = new Thickness(10, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Top,
                 Style = (Style)FindResource("RefreshButtonStyle"),
-                ToolTip = "Close",
                 Content = new System.Windows.Shapes.Path
                 {
                     Width = 9, Height = 9, Stretch = Stretch.Fill,

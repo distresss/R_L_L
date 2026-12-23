@@ -27,6 +27,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Media3D;
 using System.Windows.Threading;
+using RLLauncher.GameMods;
 
 namespace RLLauncher
 {
@@ -1596,6 +1597,19 @@ namespace RLLauncher
                     "-LANPLAY",
                     "-NOLAUNCHER"
                 });
+
+                // Performance mode is applied again before every launch, because Rocket League
+                // may have rewritten its settings file since the last time.
+                var performanceWarning = ReapplyPerformanceModeBeforeLaunch();
+                if (performanceWarning != null)
+                {
+                    var answer = MessageBox.Show(this,
+                        "Performance mode couldn't be reapplied before launch:\n\n" + performanceWarning +
+                        "\n\nLaunch Rocket League anyway?",
+                        "Performance mode", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (answer != MessageBoxResult.Yes)
+                        return;
+                }
 
                 // Optional name changer: its proxy is started and given a moment BEFORE the game.
                 var nameChangerMode = await PrepareNameChangerForLaunchAsync();

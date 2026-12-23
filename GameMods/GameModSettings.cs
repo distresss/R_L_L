@@ -28,7 +28,7 @@ namespace RLLauncher.GameMods
     // hand-edited or damaged file can never feed an odd name or path to a patcher.
     internal sealed class GameModSettings
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
         public const string FileName = "settings.json";
         public const string DefaultFlipResetColor = "B8B6E3";
         public const string DefaultColorRow = "000000 FFFFFF";
@@ -46,6 +46,9 @@ namespace RLLauncher.GameMods
 
         // Hide demo smoke, the BOOM! text and the demolition banner, as one choice.
         public bool HideDemoEffects { get; set; }
+
+        // Lower graphics quality (textures, shadows, effects) while keeping personal settings.
+        public bool PerformanceMode { get; set; }
 
         // Flip reset indicator color: six hex digits, no "#" (stored upper-case).
         public bool FlipResetEnabled { get; set; }
@@ -68,8 +71,8 @@ namespace RLLauncher.GameMods
 
         [JsonIgnore]
         public bool AnyEnabled =>
-            AutoGg || HideDemoEffects || FlipResetEnabled || MatchMap != null || LobbyBackground != null ||
-            PrimaryColorRowEnabled || SecondaryColorRowEnabled;
+            AutoGg || HideDemoEffects || PerformanceMode || FlipResetEnabled || MatchMap != null ||
+            LobbyBackground != null || PrimaryColorRowEnabled || SecondaryColorRowEnabled;
 
         // Tidies values the way a user might type them: trims spaces, drops a leading "#", upper-cases
         // the color, and turns empty names into null. Rows that are left empty fall back to a plain

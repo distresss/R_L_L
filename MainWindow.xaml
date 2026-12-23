@@ -704,7 +704,7 @@
                                      Background="Transparent" BorderThickness="0"
                                      Foreground="{StaticResource TextBrush}"
                                      CaretBrush="{StaticResource PurpleSoftBrush}"
-                                     FontSize="13.5" ToolTip="Search accounts"
+                                     FontSize="13.5"
                                      TextChanged="AccountSearchBox_TextChanged"
                                      KeyDown="AccountSearchBox_KeyDown"/>
                             <TextBlock x:Name="AccountSearchPlaceholder" Grid.Column="1" Margin="13,0,0,0"
@@ -714,7 +714,7 @@
                             <Button x:Name="AccountSearchClearButton" Grid.Column="2" Width="28" Height="28"
                                     Margin="0,0,3,0" Visibility="Collapsed"
                                     Style="{StaticResource SmallActionButtonStyle}"
-                                    Click="AccountSearchClearButton_Click" ToolTip="Clear search">
+                                    Click="AccountSearchClearButton_Click">
                                 <Path Width="14" Height="14" Stretch="None"
                                       Stroke="{StaticResource PurpleSoftBrush}" StrokeThickness="1.6"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -852,8 +852,7 @@
                     Background="{StaticResource SurfaceBrush}"
                     BorderBrush="{StaticResource BorderBrush}"
                     Click="MoreButton_Click"
-                    PreviewMouseLeftButtonDown="MoreButton_PreviewMouseLeftButtonDown"
-                    ToolTip="Rocket League tools">
+                    PreviewMouseLeftButtonDown="MoreButton_PreviewMouseLeftButtonDown">
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="4" Height="4" Margin="2,0" Fill="{StaticResource PurpleSoftBrush}"/>
                     <Ellipse Width="4" Height="4" Margin="2,0" Fill="{StaticResource PurpleSoftBrush}"/>
@@ -929,7 +928,6 @@
                                          Foreground="{StaticResource TextBrush}"
                                          CaretBrush="{StaticResource PurpleSoftBrush}"
                                          FontSize="14" MaxLength="40"
-                                         ToolTip="Account name"
                                          KeyDown="FullAddTextBox_KeyDown"
                                          TextChanged="FullAddTextBox_TextChanged"/>
                                 <Path x:Name="NameStatusIcon" Grid.Column="1" Width="18" Height="18"
@@ -974,7 +972,6 @@
                                    Foreground="{StaticResource TextBrush}"/>
                         <ToggleButton x:Name="NameChangerToggle" Style="{StaticResource SwitchStyle}"
                                       HorizontalAlignment="Right" VerticalAlignment="Center"
-                                      ToolTip="Use name changer"
                                       AutomationProperties.Name="Use name changer"
                                       Checked="NameChangerToggle_Changed"
                                       Unchecked="NameChangerToggle_Changed"/>
@@ -1001,7 +998,6 @@
                                      Foreground="{StaticResource TextBrush}"
                                      CaretBrush="{StaticResource PurpleSoftBrush}"
                                      FontSize="14" MaxLength="40"
-                                     ToolTip="In-game name"
                                      KeyDown="NameChangerTextBox_KeyDown"
                                      TextChanged="NameChangerTextBox_TextChanged"/>
                             <Path x:Name="NameChangerStatusIcon" Grid.Column="1" Width="18" Height="18"
@@ -1092,8 +1088,7 @@
                         </Button>
                         <Button x:Name="ProxyWarningRetryButton" Style="{StaticResource LaunchButtonStyle}"
                                 Width="130" Height="38" FontSize="13" Content="Try again"
-                                Click="ProxyWarningRetryButton_Click"
-                                ToolTip="Try to switch the proxy off again"/>
+                                Click="ProxyWarningRetryButton_Click"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -1114,7 +1109,7 @@
                                Foreground="{StaticResource MutedBrush}"/>
                     <StackPanel x:Name="SetupRows"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-                        <Button Style="{StaticResource RefreshButtonStyle}" BorderBrush="{StaticResource BorderBrush}" Width="96" Height="38" Margin="0,0,8,0" Click="SetupCloseButton_Click" ToolTip="Close this window">
+                        <Button Style="{StaticResource RefreshButtonStyle}" BorderBrush="{StaticResource BorderBrush}" Width="96" Height="38" Margin="0,0,8,0" Click="SetupCloseButton_Click">
                             <TextBlock Text="Close" FontSize="13" Foreground="{StaticResource PurpleSoftBrush}"/>
                         </Button>
                         <Button x:Name="SetupFixAllButton" Style="{StaticResource LaunchButtonStyle}" Width="130" Height="38"
@@ -1145,12 +1140,11 @@
                         <Button Style="{StaticResource RefreshButtonStyle}" BorderBrush="{StaticResource BorderBrush}" Width="80" Height="38" Margin="0,0,8,0" Click="BackupHubCloseButton_Click">
                             <TextBlock Text="Close" FontSize="13" Foreground="{StaticResource PurpleSoftBrush}"/>
                         </Button>
-                        <Button Style="{StaticResource RefreshButtonStyle}" BorderBrush="{StaticResource BorderBrush}" Width="100" Height="38" Margin="0,0,8,0" Click="BackupHubRestoreButton_Click" ToolTip="Load a backup file">
+                        <Button Style="{StaticResource RefreshButtonStyle}" BorderBrush="{StaticResource BorderBrush}" Width="100" Height="38" Margin="0,0,8,0" Click="BackupHubRestoreButton_Click">
                             <TextBlock Text="Restore" FontSize="13" Foreground="{StaticResource PurpleSoftBrush}"/>
                         </Button>
                         <Button Style="{StaticResource LaunchButtonStyle}" Width="110" Height="38"
-                                FontSize="13" Content="Back up" Click="BackupHubBackupButton_Click"
-                                ToolTip="Save a backup file"/>
+                                FontSize="13" Content="Back up" Click="BackupHubBackupButton_Click"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -1290,7 +1284,7 @@
                         </Border>
                         <Button Grid.Column="2" Width="30" Height="30" Margin="8,0,0,0"
                                 Style="{StaticResource RefreshButtonStyle}"
-                                ToolTip="Close" Click="GameModsCloseButton_Click">
+                                Click="GameModsCloseButton_Click">
                             <Path Width="9" Height="9" Stretch="Fill" Stroke="{StaticResource MutedBrush}"
                                   StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Data="M 0,0 L 8,8 M 8,0 L 0,8"/>
@@ -1301,73 +1295,102 @@
                     <Grid Height="216">
 
                         <!-- General -->
-                        <StackPanel x:Name="GameModsPageGeneral">
-                            <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Auto GG" FontSize="13.5" FontWeight="Medium"
-                                                   Foreground="{StaticResource TextBrush}"/>
-                                        <TextBlock Text="Says &quot;gg&quot; for you when an online match ends."
-                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
-                                                   Foreground="{StaticResource MutedBrush}"/>
-                                    </StackPanel>
-                                    <ToggleButton x:Name="GameModsAutoGgToggle" Grid.Column="1"
-                                                  Style="{StaticResource SwitchStyle}"
-                                                  VerticalAlignment="Center" Margin="12,0,0,0"
+                        <ScrollViewer x:Name="GameModsPageGeneral"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      CanContentScroll="False" Focusable="False">
+                            <ScrollViewer.Resources>
+                                <Style TargetType="ScrollBar" BasedOn="{StaticResource AccountScrollBarStyle}"/>
+                            </ScrollViewer.Resources>
+                            <StackPanel Margin="0,0,0,8">
+                                <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Auto GG" FontSize="13.5" FontWeight="Medium"
+                                                       Foreground="{StaticResource TextBrush}"/>
+                                            <TextBlock Text="Says &quot;gg&quot; for you when an online match ends."
+                                                       FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                        </StackPanel>
+                                        <ToggleButton x:Name="GameModsAutoGgToggle" Grid.Column="1"
+                                                      Style="{StaticResource SwitchStyle}"
+                                                      VerticalAlignment="Center" Margin="12,0,0,0"
 
-                                                  AutomationProperties.Name="Use Auto GG"/>
-                                </Grid>
-                            </Border>
-                            <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Hide demolition effects" FontSize="13.5" FontWeight="Medium"
-                                                   Foreground="{StaticResource TextBrush}"/>
-                                        <TextBlock Text="Removes the BOOM! banner and demolition smoke."
-                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
-                                                   Foreground="{StaticResource MutedBrush}"/>
-                                    </StackPanel>
-                                    <ToggleButton x:Name="GameModsHideDemoToggle" Grid.Column="1"
-                                                  Style="{StaticResource SwitchStyle}"
-                                                  VerticalAlignment="Center" Margin="12,0,0,0"
+                                                      AutomationProperties.Name="Use Auto GG"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Hide demolition effects" FontSize="13.5" FontWeight="Medium"
+                                                       Foreground="{StaticResource TextBrush}"/>
+                                            <TextBlock Text="Removes the BOOM! banner and demolition smoke."
+                                                       FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                        </StackPanel>
+                                        <ToggleButton x:Name="GameModsHideDemoToggle" Grid.Column="1"
+                                                      Style="{StaticResource SwitchStyle}"
+                                                      VerticalAlignment="Center" Margin="12,0,0,0"
 
-                                                  AutomationProperties.Name="Hide demolition effects"/>
-                                </Grid>
-                            </Border>
+                                                      AutomationProperties.Name="Hide demolition effects"/>
+                                    </Grid>
+                                </Border>
 
-                            <Border Style="{StaticResource ModRowCardStyle}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Custom files" FontSize="13.5" FontWeight="Medium"
-                                                   Foreground="{StaticResource TextBrush}"/>
-                                        <TextBlock x:Name="GameModsCustomFilesText" Text="Your own files in the game."
-                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
-                                                   Foreground="{StaticResource MutedBrush}"/>
-                                    </StackPanel>
-                                    <Button x:Name="GameModsCustomManageButton" Grid.Column="1"
-                                            Style="{StaticResource RefreshButtonStyle}"
-                                            BorderBrush="{StaticResource BorderBrush}"
-                                            Width="84" Height="32" Margin="12,0,0,0"
-                                            Click="GameModsManageCustomFilesButton_Click"
-                                            ToolTip="Choose where each file goes">
-                                        <TextBlock Text="Manage" FontSize="12.5"
-                                                   Foreground="{StaticResource PurpleSoftBrush}"/>
-                                    </Button>
-                                </Grid>
-                            </Border>
-                        </StackPanel>
+                                <Border Style="{StaticResource ModRowCardStyle}" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Performance mode" FontSize="13.5" FontWeight="Medium"
+                                                       Foreground="{StaticResource TextBrush}"/>
+                                            <TextBlock Text="Lowers graphics quality for more FPS."
+                                                       FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                        </StackPanel>
+                                        <ToggleButton x:Name="GameModsPerformanceToggle" Grid.Column="1"
+                                                      Style="{StaticResource SwitchStyle}"
+                                                      VerticalAlignment="Center" Margin="12,0,0,0"
+
+                                                      AutomationProperties.Name="Use performance mode"/>
+                                    </Grid>
+                                </Border>
+
+                                <Border Style="{StaticResource ModRowCardStyle}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Custom files" FontSize="13.5" FontWeight="Medium"
+                                                       Foreground="{StaticResource TextBrush}"/>
+                                            <TextBlock x:Name="GameModsCustomFilesText" Text="Your own files in the game."
+                                                       FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                        </StackPanel>
+                                        <Button x:Name="GameModsCustomManageButton" Grid.Column="1"
+                                                Style="{StaticResource RefreshButtonStyle}"
+                                                BorderBrush="{StaticResource BorderBrush}"
+                                                Width="84" Height="32" Margin="12,0,0,0"
+                                                Click="GameModsManageCustomFilesButton_Click"
+                                                ToolTip="Choose where each file goes">
+                                            <TextBlock Text="Manage" FontSize="12.5"
+                                                       Foreground="{StaticResource PurpleSoftBrush}"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
 
                         <!-- Colors -->
                         <StackPanel x:Name="GameModsPageColours" Visibility="Collapsed">
@@ -1391,7 +1414,6 @@
                                                 Background="Transparent"
                                                 BorderBrush="Transparent"
                                                 BorderThickness="0"
-                                                ToolTip="Pick a color"
                                                 PreviewMouseLeftButtonDown="GameModsMenuButton_PreviewMouseLeftButtonDown"
                                                 Click="GameModsFlipColorPickButton_Click">
                                             <Border x:Name="GameModsFlipColorSwatch" Width="22" Height="22" CornerRadius="5"
@@ -1483,8 +1505,7 @@
                                                         Style="{StaticResource RefreshButtonStyle}"
                                                         BorderBrush="{StaticResource BorderBrush}"
                                                         Width="82" Height="32"
-                                                        Click="GameModsCarRemoveButton_Click"
-                                                        ToolTip="Remove custom palette row">
+                                                        Click="GameModsCarRemoveButton_Click">
                                                     <TextBlock Text="Remove" FontSize="12"
                                                                Foreground="{StaticResource PurpleSoftBrush}"/>
                                                 </Button>
@@ -1518,8 +1539,7 @@
                                         Background="{StaticResource SurfaceBrush}"
                                         BorderBrush="{StaticResource BorderHoverBrush}"
                                         PreviewMouseLeftButtonDown="GameModsMenuButton_PreviewMouseLeftButtonDown"
-                                        Click="GameModsLobbyButton_Click"
-                                        ToolTip="Choose a lobby background">
+                                        Click="GameModsLobbyButton_Click">
                                     <Grid Margin="12,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -1559,8 +1579,7 @@
                                         Background="{StaticResource SurfaceBrush}"
                                         BorderBrush="{StaticResource BorderHoverBrush}"
                                         PreviewMouseLeftButtonDown="GameModsMenuButton_PreviewMouseLeftButtonDown"
-                                        Click="GameModsMatchMapButton_Click"
-                                        ToolTip="Choose the arena for your matches">
+                                        Click="GameModsMatchMapButton_Click">
                                     <Grid Margin="12,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -1597,13 +1616,12 @@
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                             <Button x:Name="GameModsRestoreButton" Style="{StaticResource RefreshButtonStyle}"
                                     BorderBrush="{StaticResource BorderBrush}" Width="124" Height="38" Margin="0,0,8,0"
-                                    Click="GameModsRestoreButton_Click"
-                                    ToolTip="Put the original game files back">
+                                    Click="GameModsRestoreButton_Click">
                                 <TextBlock Text="Restore original" FontSize="13" Foreground="{StaticResource PurpleSoftBrush}"/>
                             </Button>
                             <Button x:Name="GameModsApplyButton" Style="{StaticResource LaunchButtonStyle}"
                                     Width="90" Height="38" FontSize="13" Content="Apply"
-                                    Click="GameModsApplyButton_Click" ToolTip="Apply the selected mods"/>
+                                    Click="GameModsApplyButton_Click"/>
                         </StackPanel>
                     </Grid>
 
