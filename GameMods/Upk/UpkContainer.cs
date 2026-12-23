@@ -1,7 +1,7 @@
 // RL Launcher - UpkContainer.cs
 // Copyright (C) 2026 distresss
 // UPK container parsing, encryption/decryption, chunk handling and unpacking/repacking
-// ported from rl_upk_editor.py by Crunchy (CrunchyRL) and JFXJ
+// ported from rl_upk_editor.py by Crunchy (CrunchyRL)/JFXJ
 // (https://github.com/CrunchyRL/RLUPKTools).
 // Portions also derived from RocketSwap (https://github.com/RocketSwapDev/RocketSwap),
 // Copyright (C) RocketSwap contributors. Licensed under GPL-3.0.

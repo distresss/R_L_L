@@ -30,10 +30,10 @@ Derived or adapted parts include, without limitation:
 - Signed package-key download, signature verification and legacy import logic
   (GameMods/GameKeysService.cs, GameMods/Upk/UpkKeyring.cs).
 
-RLUPKTools / rl_upk_editor.py (Crunchy and JFXJ)
+RLUPKTools / rl_upk_editor.py (Crunchy/JFXJ)
 ------------------------------------------------
-rl_upk_editor.py originates from Crunchy (CrunchyRL) and JFXJ
-(https://github.com/CrunchyRL/RLUPKTools). Crunchy and JFXJ are the original authors
+rl_upk_editor.py originates from Crunchy (CrunchyRL)/JFXJ
+(https://github.com/CrunchyRL/RLUPKTools). Crunchy/JFXJ are the original authors
 of rl_upk_editor.py and should be credited for it and for anything ported from it.
 
 The Mod manager's UPK container parsing, encryption/decryption, compressed chunk
